@@ -45,12 +45,23 @@ jobs:
       - name: Ambil dependencies
         run: flutter pub get
 
+      # Normalnya file-file ini sudah ikut ter-commit di repo (lihat .gitignore),
+      # jadi blok unduh ini hanya jaring pengaman jika suatu saat terhapus.
       - name: Pastikan Gradle Wrapper tersedia
         working-directory: android
         run: |
-          if [ ! -f "gradlew" ] || [ ! -f "gradle/wrapper/gradle-wrapper.jar" ]; then
-            echo "Gradle wrapper belum lengkap, men-generate ulang..."
-            gradle wrapper --gradle-version 8.6 --distribution-type all
+          mkdir -p gradle/wrapper
+          if [ ! -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+            echo "gradle-wrapper.jar belum ada, mengunduh dari rilis resmi Gradle 8.6..."
+            curl -fsSL -o gradle/wrapper/gradle-wrapper.jar \
+              "https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradle/wrapper/gradle-wrapper.jar"
+          fi
+          if [ ! -f "gradlew" ]; then
+            echo "gradlew script belum ada, mengunduh dari rilis resmi Gradle 8.6..."
+            curl -fsSL -o gradlew \
+              "https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradlew"
+            curl -fsSL -o gradlew.bat \
+              "https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradlew.bat"
           fi
           chmod +x gradlew
 
