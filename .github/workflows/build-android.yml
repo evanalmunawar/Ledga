@@ -1,1 +1,120 @@
+name: Build Android
 
+# Workflow ini membangun dan menandatangani (sign) APK + App Bundle Ledga
+# secara otomatis menggunakan GitHub Actions, tanpa build lokal.
+#
+# Secrets yang WAJIB sudah diisi di Settings > Secrets and variables > Actions:
+#   - ANDROID_KEYSTORE_BASE64   (isi file keystore .jks yang sudah di-base64)
+#   - ANDROID_KEYSTORE_PASSWORD (password keystore)
+#   - ANDROID_KEY_ALIAS         (alias key, mis. "ledga")
+#   - ANDROID_KEY_PASSWORD      (password key/alias)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+env:
+  FLUTTER_VERSION: "3.22.2"
+
+jobs:
+  build:
+    name: Build & sign APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: "stable"
+          cache: true
+
+      - name: Ambil dependencies
+        run: flutter pub get
+
+      - name: Pastikan Gradle Wrapper tersedia
+        working-directory: android
+        run: |
+          if [ ! -f "gradlew" ] || [ ! -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+            echo "Gradle wrapper belum lengkap, men-generate ulang..."
+            gradle wrapper --gradle-version 8.6 --distribution-type all
+          fi
+          chmod +x gradlew
+
+      - name: Jalankan code generation (Drift)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Analisis kode
+        run: flutter analyze --no-fatal-infos
+
+      - name: Jalankan unit test
+        run: flutter test
+
+      # Decode keystore dari secret hanya ketika tersedia (mis. tidak tersedia
+      # untuk pull_request dari fork, karena fork tidak punya akses secrets).
+      - name: Siapkan keystore untuk signing
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ledga-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/ledga-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build APK (release)
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ env.ANDROID_KEYSTORE_PATH }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: flutter build apk --release --split-per-abi
+
+      - name: Build App Bundle (release, untuk Play Store)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ env.ANDROID_KEYSTORE_PATH }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: flutter build appbundle --release
+
+      - name: Hapus keystore sementara
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ledga-release.jks"
+
+      - name: Upload APK sebagai artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ledga-apk
+          path: build/app/outputs/flutter-apk/*.apk
+          retention-days: 30
+
+      - name: Upload App Bundle sebagai artifact
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: ledga-aab
+          path: build/app/outputs/bundle/release/*.aab
+          retention-days: 30
+
+      # Membuat GitHub Release otomatis saat ada tag versi, mis. v0.1.0
+      - name: Buat GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/bundle/release/*.aab
+          generate_release_notes: true
