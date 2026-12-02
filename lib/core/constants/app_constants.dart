@@ -1,0 +1,31 @@
+/// Konstanta global yang dipakai di seluruh aplikasi Ledga.
+class AppConstants {
+  AppConstants._();
+
+  static const String appName = 'Ledga';
+  static const String databaseName = 'ledga.db';
+
+  /// Kode mata uang yang didukung pada versi awal.
+  static const String currencyIdr = 'IDR';
+  static const String currencyUsd = 'USD';
+
+  static const List<String> supportedCurrencies = [
+    currencyIdr,
+    currencyUsd,
+  ];
+}
+
+/// Jenis transaksi yang dicatat pengguna.
+enum TransactionType {
+  income,
+  expense,
+  transfer,
+}
+
+/// Jenis akun/dompet yang bisa dibuat pengguna.
+enum AccountType {
+  cash,
+  bank,
+  eWallet,
+  other,
+}
