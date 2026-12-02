@@ -1,0 +1,47 @@
+# === Rahasia & keystore (JANGAN PERNAH commit ini) ===
+*.jks
+*.keystore
+key.properties
+**/android/key.properties
+
+# === Flutter / Dart ===
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+*.g.dart
+*.freezed.dart
+
+# Kecuali file generated Drift yang memang perlu di-commit jika tim memilih
+# untuk tidak menjalankan build_runner di CI. Secara default kita generate
+# di CI, jadi *.g.dart di atas tetap diabaikan.
+
+# === Android ===
+**/android/**/gradle-wrapper.jar
+**/android/.gradle
+**/android/captures/
+**/android/local.properties
+**/android/**/GeneratedPluginRegistrant.java
+
+# Catatan: gradlew, gradlew.bat, dan gradle-wrapper.jar SENGAJA tidak
+# diabaikan (tidak masuk .gitignore) -- file-file ini perlu di-commit
+# agar GitHub Actions tidak perlu mengunduhnya lagi di setiap build.
+
+# === iOS / macOS (untuk fase mendatang) ===
+**/ios/Flutter/.last_build_id
+**/ios/Flutter/ephemeral/
+**/ios/Pods/
+**/macos/Flutter/ephemeral/
+**/Flutter/Generated.xcconfig
+
+# === IDE ===
+.idea/
+*.iml
+.vscode/
+
+# === OS ===
+.DS_Store
+Thumbs.db
