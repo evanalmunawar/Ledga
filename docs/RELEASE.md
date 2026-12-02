@@ -49,6 +49,15 @@ Workflow `build-android.yml` berjalan otomatis saat:
 
 Setiap kali workflow berjalan (termasuk dari push biasa ke `main`), APK hasil build tersedia sebagai **artifact** di halaman run workflow tersebut (tab Actions → pilih run → bagian Artifacts), berlaku 30 hari.
 
+## Mengganti app icon
+
+File `ic_launcher.png` untuk tiap density (mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi) sudah digenerate dan di-commit langsung di `android/app/src/main/res/mipmap-*/`, dari sumber `assets/icon/app_icon.png`. Ini sengaja **tidak** di-generate otomatis saat CI berjalan, supaya build tidak bergantung pada tool `flutter_launcher_icons` yang bisa gagal.
+
+Untuk mengganti icon di masa depan:
+1. Ganti `assets/icon/app_icon.png` dengan gambar baru (idealnya 1024x1024, PNG)
+2. Jalankan secara lokal: `dart run flutter_launcher_icons`
+3. Commit file-file `.png` baru yang muncul di `android/app/src/main/res/mipmap-*/`
+
 ## Rencana ke Play Store
 
 File `.aab` (Android App Bundle) yang dihasilkan saat push tag adalah format yang dibutuhkan untuk upload ke Google Play Console. Proses upload ke Play Console sendiri masih manual (belum diotomatisasi lewat `fastlane` atau Play Developer API) — ini bisa jadi peningkatan di masa depan.
