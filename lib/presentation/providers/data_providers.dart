@@ -23,30 +23,71 @@ final incomeCategoriesProvider = StreamProvider((ref) {
   return ref.watch(categoryRepositoryProvider).watchCategoriesByType('income');
 });
 
-/// Menghitung total saldo dari seluruh akun (saldo awal + semua transaksi).
-final totalBalanceProvider = FutureProvider<double>((ref) async {
-  final accounts = await ref.watch(accountsStreamProvider.future);
-  final repo = ref.watch(accountRepositoryProvider);
+/// Saldo per akun (accountId -> saldo saat ini), dihitung ulang otomatis
+/// setiap kali ada perubahan pada akun ATAU transaksi.
+///
+/// Dibuat sebagai satu provider gabungan (bukan query per akun) supaya
+/// jumlah query ke database tidak bertambah seiring banyaknya akun, dan
+/// supaya seluruh turunannya (total saldo, kartu per akun) ikut reaktif
+/// terhadap transaksi baru tanpa perlu reload manual.
+final accountBalancesProvider = Provider<Map<String, double>>((ref) {
+  final accounts = ref.watch(accountsStreamProvider).value ?? [];
+  final transactions = ref.watch(transactionsStreamProvider).value ?? [];
 
-  double total = 0;
-  for (final account in accounts) {
-    total += await repo.getCurrentBalance(account.id);
+  final balances = <String, double>{
+    for (final account in accounts) account.id: account.initialBalance,
+  };
+
+  for (final tx in transactions) {
+    if (tx.type == 'income' && balances.containsKey(tx.accountId)) {
+      balances[tx.accountId] = balances[tx.accountId]! + tx.amount;
+    } else if (tx.type == 'expense' && balances.containsKey(tx.accountId)) {
+      balances[tx.accountId] = balances[tx.accountId]! - tx.amount;
+    } else if (tx.type == 'transfer') {
+      if (balances.containsKey(tx.accountId)) {
+        balances[tx.accountId] = balances[tx.accountId]! - tx.amount;
+      }
+      if (tx.toAccountId != null && balances.containsKey(tx.toAccountId)) {
+        balances[tx.toAccountId!] = balances[tx.toAccountId!]! + tx.amount;
+      }
+    }
   }
-  return total;
+
+  return balances;
 });
 
-/// Total pemasukan bulan berjalan.
-final monthlyIncomeProvider = FutureProvider<double>((ref) async {
-  final now = DateTime.now();
-  final start = DateTime(now.year, now.month, 1);
-  final end = DateTime(now.year, now.month + 1, 0, 23, 59, 59);
-  return ref.watch(transactionRepositoryProvider).getTotalIncome(start, end);
+/// Total saldo dari seluruh akun. Reaktif terhadap akun dan transaksi.
+final totalBalanceProvider = Provider<double>((ref) {
+  final balances = ref.watch(accountBalancesProvider);
+  return balances.values.fold<double>(0, (sum, balance) => sum + balance);
 });
 
-/// Total pengeluaran bulan berjalan.
-final monthlyExpenseProvider = FutureProvider<double>((ref) async {
+/// Total pemasukan bulan berjalan. Reaktif terhadap transaksi baru.
+final monthlyIncomeProvider = Provider<double>((ref) {
+  final transactions = ref.watch(transactionsStreamProvider).value ?? [];
   final now = DateTime.now();
   final start = DateTime(now.year, now.month, 1);
-  final end = DateTime(now.year, now.month + 1, 0, 23, 59, 59);
-  return ref.watch(transactionRepositoryProvider).getTotalExpense(start, end);
+  final end = DateTime(now.year, now.month + 1, 1);
+
+  return transactions
+      .where((tx) =>
+          tx.type == 'income' &&
+          !tx.date.isBefore(start) &&
+          tx.date.isBefore(end))
+      .fold<double>(0, (sum, tx) => sum + tx.amount);
+});
+
+/// Total pengeluaran bulan berjalan. Reaktif terhadap transaksi baru.
+final monthlyExpenseProvider = Provider<double>((ref) {
+  final transactions = ref.watch(transactionsStreamProvider).value ?? [];
+  final now = DateTime.now();
+  final start = DateTime(now.year, now.month, 1);
+  final end = DateTime(now.year, now.month + 1, 1);
+
+  return transactions
+      .where((tx) =>
+          tx.type == 'expense' &&
+          !tx.date.isBefore(start) &&
+          tx.date.isBefore(end))
+      .fold<double>(0, (sum, tx) => sum + tx.amount);
 });

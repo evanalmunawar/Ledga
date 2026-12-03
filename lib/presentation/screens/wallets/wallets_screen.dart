@@ -6,7 +6,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/account_type_helper.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../providers/data_providers.dart';
-import '../../providers/repository_providers.dart';
 import 'add_account_sheet.dart';
 
 /// Layar daftar dompet/akun (kas, bank, e-wallet) beserta saldonya.
@@ -78,34 +77,33 @@ class _AccountCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return FutureBuilder<double>(
-      future: ref.read(accountRepositoryProvider).getCurrentBalance(account.id),
-      builder: (context, snapshot) {
-        final balance = snapshot.data ?? account.initialBalance;
-        return Card(
-          child: ListTile(
-            contentPadding: const EdgeInsets.all(16),
-            leading: CircleAvatar(
-              backgroundColor: AppColors.primary.withOpacity(0.15),
-              child: Icon(
-                AccountTypeHelper.iconFor(account.type),
-                color: AppColors.primary,
-              ),
-            ),
-            title: Text(
-              account.name,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            subtitle: Text(AccountTypeHelper.labelFor(account.type)),
-            trailing: Text(
-              CurrencyFormatter.format(balance, currencyCode: account.currency),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
+    // Diambil dari provider gabungan yang reaktif terhadap transaksi baru,
+    // sehingga saldo di kartu ini ikut berubah otomatis tanpa reload.
+    final balances = ref.watch(accountBalancesProvider);
+    final balance = balances[account.id] ?? account.initialBalance;
+
+    return Card(
+      child: ListTile(
+        contentPadding: const EdgeInsets.all(16),
+        leading: CircleAvatar(
+          backgroundColor: AppColors.primary.withOpacity(0.15),
+          child: Icon(
+            AccountTypeHelper.iconFor(account.type),
+            color: AppColors.primary,
           ),
-        );
-      },
+        ),
+        title: Text(
+          account.name,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(AccountTypeHelper.labelFor(account.type)),
+        trailing: Text(
+          CurrencyFormatter.format(balance, currencyCode: account.currency),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+      ),
     );
   }
 }

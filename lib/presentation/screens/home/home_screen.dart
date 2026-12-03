@@ -13,9 +13,9 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final totalBalanceAsync = ref.watch(totalBalanceProvider);
-    final monthlyIncomeAsync = ref.watch(monthlyIncomeProvider);
-    final monthlyExpenseAsync = ref.watch(monthlyExpenseProvider);
+    final totalBalance = ref.watch(totalBalanceProvider);
+    final monthlyIncome = ref.watch(monthlyIncomeProvider);
+    final monthlyExpense = ref.watch(monthlyExpenseProvider);
     final transactionsAsync = ref.watch(transactionsStreamProvider);
     final accountsAsync = ref.watch(accountsStreamProvider);
     final categoriesExpense = ref.watch(expenseCategoriesProvider);
@@ -28,17 +28,19 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
-            ref.invalidate(totalBalanceProvider);
-            ref.invalidate(monthlyIncomeProvider);
-            ref.invalidate(monthlyExpenseProvider);
+            // Provider sudah reaktif otomatis terhadap perubahan data,
+            // jadi pull-to-refresh di sini hanya memastikan stream
+            // database di-refresh ulang (berguna jika ada error sebelumnya).
+            ref.invalidate(accountsStreamProvider);
+            ref.invalidate(transactionsStreamProvider);
           },
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
               BalanceSummaryCard(
-                totalBalance: totalBalanceAsync.value ?? 0,
-                totalIncome: monthlyIncomeAsync.value ?? 0,
-                totalExpense: monthlyExpenseAsync.value ?? 0,
+                totalBalance: totalBalance,
+                totalIncome: monthlyIncome,
+                totalExpense: monthlyExpense,
               ),
               const SizedBox(height: 24),
               Text(
