@@ -44,6 +44,145 @@ class Categories extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Akun investasi (RDN/sekuritas), terpisah dari akun dompet biasa.
+///
+/// Satu akun investasi bisa menampung berbagai jenis aset sekaligus
+/// (mis. saham ID, saham US, emas dalam satu akun sekuritas yang sama).
+/// Average cost holding dihitung per akun investasi -- aset yang sama di
+/// akun investasi berbeda dianggap holding yang terpisah.
+class InvestmentAccounts extends Table {
+  TextColumn get id => text()();
+
+  /// Nama bebas untuk akun ini, mis. "Ajaib", "Stockbit".
+  TextColumn get name => text().withLength(min: 1, max: 100)();
+
+  /// Nama lengkap pemilik rekening, sesuai KTP/identitas di sekuritas.
+  TextColumn get accountHolderName => text().withDefault(const Constant(''))();
+
+  /// Nama penyedia/sekuritas, mis. "Stockbit Sekuritas", "Ajaib".
+  TextColumn get providerName => text().withDefault(const Constant(''))();
+
+  /// Nama bank tempat RDN (Rekening Dana Nasabah) berada, mis. "Bank Jago".
+  TextColumn get rdnBankName => text().withDefault(const Constant(''))();
+
+  /// Nomor rekening RDN.
+  TextColumn get rdnAccountNumber => text().withDefault(const Constant(''))();
+
+  IntColumn get colorValue => integer().withDefault(const Constant(0xFF2047C9))();
+
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Satu holding = satu aset tertentu yang dipegang di satu akun investasi
+/// tertentu. Mis. "BBCA di Stockbit" adalah satu holding, "BBCA di Ajaib"
+/// adalah holding yang lain (terpisah, tidak digabung).
+///
+/// Kuantitas dan harga rata-rata (average cost) holding ini dihitung dari
+/// seluruh [InvestmentLots] miliknya, bukan disimpan statis di sini --
+/// supaya selalu konsisten dengan riwayat lot pembelian yang sebenarnya.
+class Holdings extends Table {
+  TextColumn get id => text()();
+
+  TextColumn get investmentAccountId =>
+      text().references(InvestmentAccounts, #id)();
+
+  /// Jenis aset, disimpan sebagai string: stock | gold | bond | mutualFund
+  TextColumn get assetType => text()();
+
+  /// Nama/kode aset, mis. "BBCA", "Emas Antam", "ORI024", "Reksadana Pasar Uang XYZ".
+  TextColumn get assetName => text().withLength(min: 1, max: 150)();
+
+  /// Satuan kuantitas: lot (saham ID), share (saham US), gram (emas),
+  /// unit (reksadana), lembar (obligasi).
+  TextColumn get unit => text().withDefault(const Constant('unit'))();
+
+  /// Mata uang harga aset ini, mis. IDR atau USD (relevan untuk saham US).
+  TextColumn get currency => text().withDefault(const Constant('IDR'))();
+
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Satu kali transaksi beli atau jual untuk sebuah holding.
+///
+/// Lot BELI menambah kuantitas holding; lot JUAL menguranginya. Average
+/// cost holding dihitung dari seluruh lot beli yang kuantitasnya belum
+/// habis terjual (metode FIFO sederhana saat menghitung sisa setelah jual).
+@DataClassName('InvestmentLot')
+class InvestmentLots extends Table {
+  TextColumn get id => text()();
+
+  TextColumn get holdingId => text().references(Holdings, #id)();
+
+  /// Disimpan sebagai string: buy | sell
+  TextColumn get lotType => text()();
+
+  RealColumn get quantity => real()();
+
+  /// Harga per unit saat transaksi ini (harga beli atau harga jual).
+  RealColumn get pricePerUnit => real()();
+
+  /// Biaya tambahan (broker fee, pajak transaksi, dll), opsional.
+  RealColumn get fee => real().withDefault(const Constant(0))();
+
+  /// Tanggal transaksi. Default ke saat pencatatan dibuat jika pengguna
+  /// tidak mengisi tanggal spesifik (mis. untuk input histori lama).
+  DateTimeColumn get date => dateTime().withDefault(currentDateAndTime)();
+
+  TextColumn get note => text().withDefault(const Constant(''))();
+
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Pencatatan nilai pasar suatu holding pada titik waktu tertentu
+/// (mis. harga emas per gram bulan ini, harga saham BBCA hari ini).
+///
+/// Dicatat manual secara berkala oleh pengguna untuk melacak kenaikan/
+/// penurunan nilai investasi dari waktu ke waktu.
+class ValuationSnapshots extends Table {
+  TextColumn get id => text()();
+
+  TextColumn get holdingId => text().references(Holdings, #id)();
+
+  /// Harga per unit pada tanggal pencatatan ini.
+  RealColumn get pricePerUnit => real()();
+
+  DateTimeColumn get date => dateTime().withDefault(currentDateAndTime)();
+
+  TextColumn get note => text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Pencatatan dividen/bunga/bagi hasil yang diterima dari sebuah holding.
+class Dividends extends Table {
+  TextColumn get id => text()();
+
+  TextColumn get holdingId => text().references(Holdings, #id)();
+
+  RealColumn get amount => real()();
+
+  DateTimeColumn get date => dateTime().withDefault(currentDateAndTime)();
+
+  TextColumn get note => text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Tabel transaksi utama: pemasukan, pengeluaran, dan transfer antar akun.
 ///
 /// Nama kelas data digenerate dengan nama `LedgerEntry` (bukan nama

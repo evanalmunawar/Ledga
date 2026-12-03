@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'home/home_screen.dart';
+import 'investments/investments_screen.dart';
 import 'settings/settings_screen.dart';
 import 'transactions/transactions_screen.dart';
 import 'wallets/wallets_screen.dart';
@@ -20,6 +21,7 @@ class _RootScreenState extends State<RootScreen> {
     HomeScreen(),
     TransactionsScreen(),
     WalletsScreen(),
+    InvestmentsScreen(),
     SettingsScreen(),
   ];
 
@@ -50,6 +52,11 @@ class _RootScreenState extends State<RootScreen> {
             icon: Icon(Icons.account_balance_wallet_outlined),
             selectedIcon: Icon(Icons.account_balance_wallet),
             label: 'Dompet',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.trending_up_outlined),
+            selectedIcon: Icon(Icons.trending_up),
+            label: 'Investasi',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),

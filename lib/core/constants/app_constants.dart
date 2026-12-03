@@ -29,3 +29,17 @@ enum AccountType {
   eWallet,
   other,
 }
+
+/// Jenis aset investasi yang didukung.
+enum AssetType {
+  stock,
+  gold,
+  bond,
+  mutualFund,
+}
+
+/// Jenis lot investasi: beli atau jual.
+enum LotType {
+  buy,
+  sell,
+}
