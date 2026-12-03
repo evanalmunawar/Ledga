@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../providers/theme_provider.dart';
+import 'manage_categories_screen.dart';
 
 /// Layar pengaturan: tema aplikasi, kurs mata uang manual, dan info lainnya.
 class SettingsScreen extends ConsumerWidget {
@@ -48,6 +49,21 @@ class SettingsScreen extends ConsumerWidget {
                 if (mode != null) {
                   ref.read(themeModeProvider.notifier).setThemeMode(mode);
                 }
+              },
+            ),
+            const Divider(),
+            const _SectionHeader(title: 'Transaksi'),
+            ListTile(
+              leading: const Icon(Icons.category_outlined),
+              title: const Text('Kelola Kategori'),
+              subtitle: const Text('Tambah, edit, atau hapus kategori transaksi'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => const ManageCategoriesScreen(),
+                  ),
+                );
               },
             ),
             const Divider(),

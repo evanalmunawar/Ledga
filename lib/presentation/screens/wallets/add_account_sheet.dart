@@ -2,22 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/account_type_helper.dart';
 import '../../providers/repository_providers.dart';
 
-/// Menampilkan bottom sheet untuk menambah akun/dompet baru.
-Future<void> showAddAccountSheet(BuildContext context) {
+/// Menampilkan bottom sheet untuk menambah akun/dompet baru, atau mengedit
+/// akun yang sudah ada jika [existing] diisi.
+Future<void> showAddAccountSheet(BuildContext context, {Account? existing}) {
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (context) => const _AddAccountSheet(),
+    builder: (context) => _AddAccountSheet(existing: existing),
   );
 }
 
 class _AddAccountSheet extends ConsumerStatefulWidget {
-  const _AddAccountSheet();
+  final Account? existing;
+
+  const _AddAccountSheet({this.existing});
 
   @override
   ConsumerState<_AddAccountSheet> createState() => _AddAccountSheetState();
@@ -25,12 +29,37 @@ class _AddAccountSheet extends ConsumerStatefulWidget {
 
 class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _balanceController = TextEditingController(text: '0');
+  late final TextEditingController _nameController;
+  late final TextEditingController _balanceController;
 
-  String _selectedType = 'cash';
-  String _selectedCurrency = AppConstants.currencyIdr;
+  late String _selectedType;
+  late String _selectedCurrency;
   bool _isSaving = false;
+
+  bool get _isEditing => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    _nameController = TextEditingController(text: existing?.name ?? '');
+    // Saldo awal sengaja dikosongkan (bukan diisi "0") saat menambah akun
+    // baru, supaya pengguna tidak perlu menghapus angka default terlebih
+    // dahulu -- placeholder "0" cukup ditampilkan lewat hintText.
+    // Saat mengedit akun yang sudah ada, nilai aslinya tetap ditampilkan.
+    _balanceController = TextEditingController(
+      text: existing != null ? _formatPlain(existing.initialBalance) : '',
+    );
+    _selectedType = existing?.type ?? 'cash';
+    _selectedCurrency = existing?.currency ?? AppConstants.currencyIdr;
+  }
+
+  String _formatPlain(double value) {
+    if (value == value.roundToDouble()) {
+      return value.toInt().toString();
+    }
+    return value.toString();
+  }
 
   @override
   void dispose() {
@@ -44,18 +73,31 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
 
     setState(() => _isSaving = true);
 
-    final balance = double.tryParse(
-          _balanceController.text.replaceAll(',', '.'),
-        ) ??
-        0;
+    // Kolom dikosongkan dianggap 0, bukan error -- sesuai perilaku
+    // placeholder yang hanya menampilkan "0" sebagai contoh, bukan nilai asli.
+    final balanceText = _balanceController.text.trim().replaceAll(',', '.');
+    final balance = balanceText.isEmpty ? 0.0 : double.tryParse(balanceText) ?? 0.0;
 
-    await ref.read(accountRepositoryProvider).addAccount(
+    final repo = ref.read(accountRepositoryProvider);
+
+    if (_isEditing) {
+      await repo.updateAccount(
+        widget.existing!.copyWith(
           name: _nameController.text.trim(),
           type: _selectedType,
           currency: _selectedCurrency,
           initialBalance: balance,
-          colorValue: AppColors.primary.value,
-        );
+        ),
+      );
+    } else {
+      await repo.addAccount(
+        name: _nameController.text.trim(),
+        type: _selectedType,
+        currency: _selectedCurrency,
+        initialBalance: balance,
+        colorValue: AppColors.primary.value,
+      );
+    }
 
     if (mounted) {
       Navigator.of(context).pop();
@@ -92,7 +134,7 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Tambah Dompet / Akun',
+                _isEditing ? 'Edit Dompet / Akun' : 'Tambah Dompet / Akun',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 20),
@@ -145,6 +187,7 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
                           const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(
                         labelText: 'Saldo awal',
+                        hintText: '0',
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -180,7 +223,7 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Simpan'),
+                      : Text(_isEditing ? 'Simpan Perubahan' : 'Simpan'),
                 ),
               ),
             ],

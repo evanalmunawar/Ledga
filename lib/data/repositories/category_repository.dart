@@ -75,4 +75,38 @@ class CategoryRepository {
           ),
         );
   }
+
+  Future<void> updateCategory({
+    required String id,
+    required String name,
+    required String iconName,
+    required int colorValue,
+  }) {
+    return (_db.update(_db.categories)..where((c) => c.id.equals(id))).write(
+      CategoriesCompanion(
+        name: Value(name),
+        iconName: Value(iconName),
+        colorValue: Value(colorValue),
+      ),
+    );
+  }
+
+  /// Menghitung berapa banyak transaksi yang memakai kategori ini.
+  /// Dipakai untuk memperingatkan pengguna sebelum menghapus kategori.
+  Future<int> countTransactionsUsingCategory(String categoryId) async {
+    final rows = await (_db.select(_db.transactions)
+          ..where((t) => t.categoryId.equals(categoryId)))
+        .get();
+    return rows.length;
+  }
+
+  /// Menghapus kategori. Transaksi yang sebelumnya memakai kategori ini
+  /// akan menjadi tanpa kategori (categoryId diset null), bukan ikut terhapus.
+  Future<void> deleteCategory(String id) async {
+    await _db.transaction(() async {
+      await (_db.update(_db.transactions)..where((t) => t.categoryId.equals(id)))
+          .write(const TransactionsCompanion(categoryId: Value(null)));
+      await (_db.delete(_db.categories)..where((c) => c.id.equals(id))).go();
+    });
+  }
 }

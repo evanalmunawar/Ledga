@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
+import 'period_filter_provider.dart';
 import 'repository_providers.dart';
 
 /// Stream semua akun aktif (belum diarsipkan).
@@ -89,5 +90,35 @@ final monthlyExpenseProvider = Provider<double>((ref) {
           tx.type == 'expense' &&
           !tx.date.isBefore(start) &&
           tx.date.isBefore(end))
+      .fold<double>(0, (sum, tx) => sum + tx.amount);
+});
+
+/// Daftar transaksi yang sudah difilter sesuai periode aktif
+/// ([periodFilterProvider]), terbaru lebih dulu. Dipakai di layar Transaksi.
+final filteredTransactionsProvider = Provider<List<LedgerEntry>>((ref) {
+  final transactions = ref.watch(transactionsStreamProvider).value ?? [];
+  final filter = ref.watch(periodFilterProvider);
+
+  if (filter.type == PeriodType.all) return transactions;
+
+  return transactions
+      .where((tx) =>
+          !tx.date.isBefore(filter.start) && tx.date.isBefore(filter.endExclusive))
+      .toList();
+});
+
+/// Total pemasukan pada periode yang sedang difilter di layar Transaksi.
+final filteredIncomeProvider = Provider<double>((ref) {
+  return ref
+      .watch(filteredTransactionsProvider)
+      .where((tx) => tx.type == 'income')
+      .fold<double>(0, (sum, tx) => sum + tx.amount);
+});
+
+/// Total pengeluaran pada periode yang sedang difilter di layar Transaksi.
+final filteredExpenseProvider = Provider<double>((ref) {
+  return ref
+      .watch(filteredTransactionsProvider)
+      .where((tx) => tx.type == 'expense')
       .fold<double>(0, (sum, tx) => sum + tx.amount);
 });

@@ -52,6 +52,32 @@ class AccountRepository {
         .write(const AccountsCompanion(isArchived: Value(true)));
   }
 
+  /// Menghitung berapa banyak transaksi yang terkait dengan akun ini
+  /// (sebagai accountId maupun toAccountId). Dipakai untuk memperingatkan
+  /// pengguna sebelum menghapus akun secara permanen.
+  Future<int> countRelatedTransactions(String accountId) async {
+    final rows = await (_db.select(_db.transactions)
+          ..where((t) =>
+              t.accountId.equals(accountId) | t.toAccountId.equals(accountId)))
+        .get();
+    return rows.length;
+  }
+
+  /// Menghapus akun secara permanen beserta seluruh transaksi yang
+  /// terkait dengannya. Operasi ini tidak bisa dibatalkan, jadi UI wajib
+  /// meminta konfirmasi dari pengguna sebelum memanggil method ini.
+  Future<void> deleteAccountPermanently(String accountId) async {
+    await _db.transaction(() async {
+      await (_db.delete(_db.transactions)
+            ..where((t) =>
+                t.accountId.equals(accountId) |
+                t.toAccountId.equals(accountId)))
+          .go();
+      await (_db.delete(_db.accounts)..where((a) => a.id.equals(accountId)))
+          .go();
+    });
+  }
+
   /// Menghitung saldo saat ini sebuah akun: saldo awal + semua pemasukan -
   /// semua pengeluaran + transfer masuk - transfer keluar.
   Future<double> getCurrentBalance(String accountId) async {

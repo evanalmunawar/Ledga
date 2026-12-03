@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/account_type_helper.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../providers/data_providers.dart';
+import '../../providers/repository_providers.dart';
 import 'add_account_sheet.dart';
 
 /// Layar daftar dompet/akun (kas, bank, e-wallet) beserta saldonya.
@@ -75,6 +76,40 @@ class _AccountCard extends ConsumerWidget {
 
   const _AccountCard({required this.account});
 
+  Future<void> _confirmAndDelete(BuildContext context, WidgetRef ref) async {
+    final repo = ref.read(accountRepositoryProvider);
+    final usageCount = await repo.countRelatedTransactions(account.id);
+
+    if (!context.mounted) return;
+
+    final message = usageCount > 0
+        ? 'Akun "${account.name}" memiliki $usageCount transaksi. '
+            'Semua transaksi tersebut akan ikut terhapus permanen.'
+        : 'Hapus akun "${account.name}"? Tindakan ini tidak bisa dibatalkan.';
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus akun?'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await repo.deleteAccountPermanently(account.id);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Diambil dari provider gabungan yang reaktif terhadap transaksi baru,
@@ -84,7 +119,7 @@ class _AccountCard extends ConsumerWidget {
 
     return Card(
       child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
+        contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         leading: CircleAvatar(
           backgroundColor: AppColors.primary.withOpacity(0.15),
           child: Icon(
@@ -97,11 +132,29 @@ class _AccountCard extends ConsumerWidget {
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(AccountTypeHelper.labelFor(account.type)),
-        trailing: Text(
-          CurrencyFormatter.format(balance, currencyCode: account.currency),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              CurrencyFormatter.format(balance, currencyCode: account.currency),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+            PopupMenuButton<String>(
+              onSelected: (value) {
+                if (value == 'edit') {
+                  showAddAccountSheet(context, existing: account);
+                } else if (value == 'delete') {
+                  _confirmAndDelete(context, ref);
+                }
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                const PopupMenuItem(value: 'delete', child: Text('Hapus')),
+              ],
+            ),
+          ],
         ),
       ),
     );
