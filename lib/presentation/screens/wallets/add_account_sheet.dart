@@ -152,7 +152,7 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      initialValue: _selectedCurrency,
+                      value: _selectedCurrency,
                       decoration: const InputDecoration(
                         labelText: 'Mata uang',
                         border: OutlineInputBorder(),
