@@ -1,46 +1,103 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../providers/data_providers.dart';
 import '../../widgets/balance_summary_card.dart';
+import '../../widgets/transaction_list_item.dart';
+import '../transactions/add_transaction_sheet.dart';
 
 /// Layar beranda: menampilkan ringkasan saldo dan transaksi terbaru.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final totalBalanceAsync = ref.watch(totalBalanceProvider);
+    final monthlyIncomeAsync = ref.watch(monthlyIncomeProvider);
+    final monthlyExpenseAsync = ref.watch(monthlyExpenseProvider);
+    final transactionsAsync = ref.watch(transactionsStreamProvider);
+    final accountsAsync = ref.watch(accountsStreamProvider);
+    final categoriesExpense = ref.watch(expenseCategoriesProvider);
+    final categoriesIncome = ref.watch(incomeCategoriesProvider);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(AppConstants.appName),
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // TODO: Hubungkan dengan data asli dari repository transaksi.
-            const BalanceSummaryCard(
-              totalBalance: 0,
-              totalIncome: 0,
-              totalExpense: 0,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Transaksi terbaru',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            const _EmptyTransactionsPlaceholder(),
-          ],
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(totalBalanceProvider);
+            ref.invalidate(monthlyIncomeProvider);
+            ref.invalidate(monthlyExpenseProvider);
+          },
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              BalanceSummaryCard(
+                totalBalance: totalBalanceAsync.value ?? 0,
+                totalIncome: monthlyIncomeAsync.value ?? 0,
+                totalExpense: monthlyExpenseAsync.value ?? 0,
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Transaksi terbaru',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
+              transactionsAsync.when(
+                data: (transactions) {
+                  if (transactions.isEmpty) {
+                    return const _EmptyTransactionsPlaceholder();
+                  }
+
+                  final accounts = accountsAsync.value ?? [];
+                  final expenseCats = categoriesExpense.value ?? [];
+                  final incomeCats = categoriesIncome.value ?? [];
+                  final allCategories = [...expenseCats, ...incomeCats];
+
+                  final recent = transactions.take(10).toList();
+
+                  return Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: recent.map((tx) {
+                        final account = accounts
+                            .where((a) => a.id == tx.accountId)
+                            .firstOrNull;
+                        final category = allCategories
+                            .where((c) => c.id == tx.categoryId)
+                            .firstOrNull;
+                        return TransactionListItem(
+                          transaction: tx,
+                          account: account,
+                          category: category,
+                        );
+                      }).toList(),
+                    ),
+                  );
+                },
+                loading: () => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (e, st) => Text('Gagal memuat transaksi: $e'),
+              ),
+            ],
+          ),
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          // TODO: Buka form tambah transaksi.
-        },
+        onPressed: () => showAddTransactionSheet(context),
         child: const Icon(Icons.add),
       ),
     );
   }
+}
+
+extension _FirstOrNullExtension<T> on Iterable<T> {
+  T? get firstOrNull => isEmpty ? null : first;
 }
 
 class _EmptyTransactionsPlaceholder extends StatelessWidget {

@@ -45,6 +45,12 @@ class Categories extends Table {
 }
 
 /// Tabel transaksi utama: pemasukan, pengeluaran, dan transfer antar akun.
+///
+/// Nama kelas data digenerate dengan nama `LedgerEntry` (bukan nama
+/// default "Transaction") untuk menghindari potensi ambiguitas dengan
+/// istilah `transaction` yang juga dipakai Drift secara internal untuk
+/// operasi atomic database (lihat drift.simonbinder.eu/docs/transactions).
+@DataClassName('LedgerEntry')
 class Transactions extends Table {
   TextColumn get id => text()();
 

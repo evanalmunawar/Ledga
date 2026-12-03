@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
+import 'presentation/providers/repository_providers.dart';
 import 'presentation/providers/theme_provider.dart';
 import 'presentation/screens/root_screen.dart';
 
@@ -34,7 +35,44 @@ class LedgaApp extends ConsumerWidget {
         Locale('id', 'ID'),
         Locale('en', 'US'),
       ],
-      home: const RootScreen(),
+      home: const _AppInitializer(child: RootScreen()),
+    );
+  }
+}
+
+/// Memastikan data awal (kategori bawaan) sudah ada sebelum menampilkan
+/// layar utama aplikasi.
+class _AppInitializer extends ConsumerStatefulWidget {
+  final Widget child;
+
+  const _AppInitializer({required this.child});
+
+  @override
+  ConsumerState<_AppInitializer> createState() => _AppInitializerState();
+}
+
+class _AppInitializerState extends ConsumerState<_AppInitializer> {
+  late final Future<void> _initFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _initFuture =
+        ref.read(categoryRepositoryProvider).seedDefaultCategoriesIfEmpty();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<void>(
+      future: _initFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return widget.child;
+      },
     );
   }
 }

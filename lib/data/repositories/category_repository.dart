@@ -1,0 +1,78 @@
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/database/app_database.dart';
+
+const _uuid = Uuid();
+
+/// Daftar kategori bawaan yang otomatis dibuat saat aplikasi pertama kali dijalankan.
+const List<Map<String, dynamic>> defaultCategories = [
+  // Kategori pengeluaran
+  {'name': 'Makanan & Minuman', 'type': 'expense', 'icon': 'restaurant', 'color': 0xFFE5484D},
+  {'name': 'Transportasi', 'type': 'expense', 'icon': 'directions_car', 'color': 0xFFF5A623},
+  {'name': 'Belanja', 'type': 'expense', 'icon': 'shopping_bag', 'color': 0xFF9B59B6},
+  {'name': 'Tagihan', 'type': 'expense', 'icon': 'receipt_long', 'color': 0xFF3498DB},
+  {'name': 'Kesehatan', 'type': 'expense', 'icon': 'medical_services', 'color': 0xFF2ECC71},
+  {'name': 'Hiburan', 'type': 'expense', 'icon': 'movie', 'color': 0xFFE91E63},
+  {'name': 'Pendidikan', 'type': 'expense', 'icon': 'school', 'color': 0xFF1ABC9C},
+  {'name': 'Lainnya', 'type': 'expense', 'icon': 'category', 'color': 0xFF95A5A6},
+  // Kategori pemasukan
+  {'name': 'Gaji', 'type': 'income', 'icon': 'work', 'color': 0xFF1FA971},
+  {'name': 'Bonus', 'type': 'income', 'icon': 'card_giftcard', 'color': 0xFFF5A623},
+  {'name': 'Usaha', 'type': 'income', 'icon': 'storefront', 'color': 0xFF3498DB},
+  {'name': 'Lainnya', 'type': 'income', 'icon': 'category', 'color': 0xFF95A5A6},
+];
+
+/// Lapisan akses data untuk kategori transaksi.
+class CategoryRepository {
+  final AppDatabase _db;
+
+  CategoryRepository(this._db);
+
+  Stream<List<Category>> watchCategoriesByType(String type) {
+    return (_db.select(_db.categories)..where((c) => c.type.equals(type)))
+        .watch();
+  }
+
+  Future<List<Category>> getCategoriesByType(String type) {
+    return (_db.select(_db.categories)..where((c) => c.type.equals(type)))
+        .get();
+  }
+
+  /// Membuat kategori bawaan jika tabel kategori masih kosong.
+  /// Dipanggil sekali saat aplikasi pertama kali dibuka.
+  Future<void> seedDefaultCategoriesIfEmpty() async {
+    final existing = await _db.select(_db.categories).get();
+    if (existing.isNotEmpty) return;
+
+    for (final cat in defaultCategories) {
+      await _db.into(_db.categories).insert(
+            CategoriesCompanion.insert(
+              id: _uuid.v4(),
+              name: cat['name'] as String,
+              type: cat['type'] as String,
+              iconName: Value(cat['icon'] as String),
+              colorValue: Value(cat['color'] as int),
+              isDefault: const Value(true),
+            ),
+          );
+    }
+  }
+
+  Future<void> addCategory({
+    required String name,
+    required String type,
+    required String iconName,
+    required int colorValue,
+  }) {
+    return _db.into(_db.categories).insert(
+          CategoriesCompanion.insert(
+            id: _uuid.v4(),
+            name: name,
+            type: type,
+            iconName: Value(iconName),
+            colorValue: Value(colorValue),
+          ),
+        );
+  }
+}

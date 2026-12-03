@@ -1,0 +1,290 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/icon_mapper.dart';
+import '../../providers/data_providers.dart';
+import '../../providers/repository_providers.dart';
+
+/// Menampilkan bottom sheet untuk menambah transaksi baru.
+///
+/// [initialType] menentukan tab yang terbuka pertama kali: 'expense' atau 'income'.
+Future<void> showAddTransactionSheet(
+  BuildContext context, {
+  String initialType = 'expense',
+}) {
+  return showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (context) => _AddTransactionSheet(initialType: initialType),
+  );
+}
+
+class _AddTransactionSheet extends ConsumerStatefulWidget {
+  final String initialType;
+
+  const _AddTransactionSheet({required this.initialType});
+
+  @override
+  ConsumerState<_AddTransactionSheet> createState() =>
+      _AddTransactionSheetState();
+}
+
+class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _amountController = TextEditingController();
+  final _noteController = TextEditingController();
+
+  late String _type;
+  String? _selectedAccountId;
+  String? _selectedCategoryId;
+  DateTime _selectedDate = DateTime.now();
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _type = widget.initialType;
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (picked != null) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (_selectedAccountId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pilih akun terlebih dahulu')),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+
+    final amount =
+        double.tryParse(_amountController.text.replaceAll(',', '.')) ?? 0;
+
+    await ref.read(transactionRepositoryProvider).addTransaction(
+          type: _type,
+          amount: amount,
+          accountId: _selectedAccountId!,
+          categoryId: _selectedCategoryId,
+          note: _noteController.text.trim(),
+          date: _selectedDate,
+        );
+
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accountsAsync = ref.watch(accountsStreamProvider);
+    final categoriesAsync = ref.watch(
+      _type == 'expense' ? expenseCategoriesProvider : incomeCategoriesProvider,
+    );
+
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.85,
+        ),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Pilihan tipe: pengeluaran / pemasukan
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(
+                      value: 'expense',
+                      label: Text('Pengeluaran'),
+                      icon: Icon(Icons.arrow_upward_rounded),
+                    ),
+                    ButtonSegment(
+                      value: 'income',
+                      label: Text('Pemasukan'),
+                      icon: Icon(Icons.arrow_downward_rounded),
+                    ),
+                  ],
+                  selected: {_type},
+                  onSelectionChanged: (selection) {
+                    setState(() {
+                      _type = selection.first;
+                      _selectedCategoryId = null;
+                    });
+                  },
+                ),
+                const SizedBox(height: 20),
+
+                TextFormField(
+                  controller: _amountController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  style: Theme.of(context).textTheme.headlineSmall,
+                  decoration: const InputDecoration(
+                    labelText: 'Jumlah',
+                    prefixText: 'Rp ',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    final parsed = double.tryParse(
+                      (value ?? '').replaceAll(',', '.'),
+                    );
+                    if (parsed == null || parsed <= 0) {
+                      return 'Masukkan jumlah yang valid';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                Text('Akun', style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: 8),
+                accountsAsync.when(
+                  data: (accounts) {
+                    if (accounts.isEmpty) {
+                      return Text(
+                        'Belum ada akun. Tambahkan akun terlebih dahulu di tab Dompet.',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      );
+                    }
+                    _selectedAccountId ??= accounts.first.id;
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: accounts.map((account) {
+                        final isSelected = _selectedAccountId == account.id;
+                        return ChoiceChip(
+                          label: Text(account.name),
+                          selected: isSelected,
+                          onSelected: (_) {
+                            setState(() => _selectedAccountId = account.id);
+                          },
+                        );
+                      }).toList(),
+                    );
+                  },
+                  loading: () => const LinearProgressIndicator(),
+                  error: (e, st) => Text('Gagal memuat akun: $e'),
+                ),
+                const SizedBox(height: 16),
+
+                Text('Kategori', style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: 8),
+                categoriesAsync.when(
+                  data: (categories) {
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: categories.map((cat) {
+                        final isSelected = _selectedCategoryId == cat.id;
+                        return ChoiceChip(
+                          avatar: Icon(
+                            IconMapper.fromName(cat.iconName),
+                            size: 18,
+                          ),
+                          label: Text(cat.name),
+                          selected: isSelected,
+                          onSelected: (_) {
+                            setState(() => _selectedCategoryId = cat.id);
+                          },
+                        );
+                      }).toList(),
+                    );
+                  },
+                  loading: () => const LinearProgressIndicator(),
+                  error: (e, st) => Text('Gagal memuat kategori: $e'),
+                ),
+                const SizedBox(height: 16),
+
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.calendar_today_outlined),
+                  title: Text(DateFormat('d MMMM yyyy', 'id_ID').format(_selectedDate)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _pickDate,
+                ),
+                const SizedBox(height: 8),
+
+                TextFormField(
+                  controller: _noteController,
+                  decoration: const InputDecoration(
+                    labelText: 'Catatan (opsional)',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 2,
+                ),
+                const SizedBox(height: 24),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _type == 'expense'
+                          ? AppColors.expense
+                          : AppColors.income,
+                    ),
+                    onPressed: _isSaving ? null : _save,
+                    child: _isSaving
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Simpan'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
