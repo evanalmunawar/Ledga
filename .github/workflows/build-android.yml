@@ -71,8 +71,14 @@ jobs:
       - name: Analisis kode
         run: flutter analyze --no-fatal-infos
 
+      # flutter test berjalan di Dart VM host (bukan Android/iOS), sehingga
+      # native library sqlite3 dari sqlite3_flutter_libs tidak otomatis
+      # tersedia. Paket libsqlite3-dev perlu diinstal manual di runner Linux.
+      - name: Install libsqlite3 untuk testing
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
       - name: Jalankan unit test
-        run: flutter test
+        run: flutter test --reporter expanded
 
       # Decode keystore dari secret hanya ketika tersedia (mis. tidak tersedia
       # untuk pull_request dari fork, karena fork tidak punya akses secrets).
