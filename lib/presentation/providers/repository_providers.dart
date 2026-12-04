@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/repositories/account_repository.dart';
 import '../../data/repositories/category_repository.dart';
+import '../../data/repositories/dividend_maturity_checker.dart';
 import '../../data/repositories/holding_repository.dart';
 import '../../data/repositories/investment_account_repository.dart';
+import '../../data/repositories/investment_transfer_service.dart';
 import '../../data/repositories/transaction_repository.dart';
 import 'database_provider.dart';
 
@@ -26,4 +28,19 @@ final investmentAccountRepositoryProvider =
 
 final holdingRepositoryProvider = Provider<HoldingRepository>((ref) {
   return HoldingRepository(ref.watch(databaseProvider));
+});
+
+final investmentTransferServiceProvider = Provider<InvestmentTransferService>((ref) {
+  return InvestmentTransferService(
+    ref.watch(databaseProvider),
+    ref.watch(transactionRepositoryProvider),
+    ref.watch(investmentAccountRepositoryProvider),
+  );
+});
+
+final dividendMaturityCheckerProvider = Provider<DividendMaturityChecker>((ref) {
+  return DividendMaturityChecker(
+    ref.watch(databaseProvider),
+    ref.watch(holdingRepositoryProvider),
+  );
 });

@@ -1,0 +1,250 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/constants/app_constants.dart';
+import '../../../core/database/app_database.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../providers/repository_providers.dart';
+
+/// Menampilkan bottom sheet untuk mencatat pembelian TAMBAHAN pada sebuah
+/// holding yang sudah ada -- tanpa menanyakan ulang jenis/nama aset,
+/// karena itu sudah diketahui dari [holding] yang sedang dibuka.
+///
+/// Untuk saham Indonesia ([holding.assetType] == 'stock' dan mata uang
+/// IDR), input kuantitas memakai satuan Lot (1 lot = 100 lembar) sesuai
+/// konvensi Bursa Efek Indonesia; jenis aset lain tetap memakai satuan
+/// aslinya (gram, unit, lembar untuk obligasi, atau share untuk saham luar negeri).
+Future<void> showAddLotToHoldingSheet(BuildContext context, {required Holding holding}) {
+  return showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (context) => _AddLotToHoldingSheet(holding: holding),
+  );
+}
+
+class _AddLotToHoldingSheet extends ConsumerStatefulWidget {
+  final Holding holding;
+
+  const _AddLotToHoldingSheet({required this.holding});
+
+  @override
+  ConsumerState<_AddLotToHoldingSheet> createState() => _AddLotToHoldingSheetState();
+}
+
+class _AddLotToHoldingSheetState extends ConsumerState<_AddLotToHoldingSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _quantityController = TextEditingController();
+  final _priceController = TextEditingController();
+  final _feeController = TextEditingController();
+  final _noteController = TextEditingController();
+  DateTime? _selectedDate;
+  bool _isSaving = false;
+
+  /// Saham Indonesia (IDR) dicatat dalam satuan Lot (1 lot = 100 lembar).
+  bool get _usesLotUnit =>
+      widget.holding.assetType == 'stock' && widget.holding.currency == 'IDR';
+
+  String get _quantityLabel => _usesLotUnit ? 'Jumlah (lot)' : 'Jumlah (${widget.holding.unit})';
+
+  @override
+  void dispose() {
+    _quantityController.dispose();
+    _priceController.dispose();
+    _feeController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate ?? DateTime.now(),
+      firstDate: DateTime(1990),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isSaving = true);
+
+    final inputQuantity =
+        double.tryParse(_quantityController.text.replaceAll(',', '.')) ?? 0;
+    // Disimpan sebagai lembar di database (satuan dasar), Lot hanya
+    // konversi tampilan di sisi form input.
+    final quantityInShares = _usesLotUnit ? inputQuantity * sharesPerLot : inputQuantity;
+
+    final price = double.tryParse(_priceController.text.replaceAll(',', '.')) ?? 0;
+    final fee = double.tryParse(_feeController.text.replaceAll(',', '.')) ?? 0;
+
+    await ref.read(holdingRepositoryProvider).addLot(
+          holdingId: widget.holding.id,
+          lotType: 'buy',
+          quantity: quantityInShares,
+          pricePerUnit: price,
+          fee: fee,
+          date: _selectedDate,
+          note: _noteController.text.trim(),
+        );
+
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Container(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Beli ${widget.holding.assetName}',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 20),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _quantityController,
+                        keyboardType:
+                            const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(
+                          labelText: _quantityLabel,
+                          hintText: '0',
+                          border: const OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          final parsed = double.tryParse(
+                            (value ?? '').replaceAll(',', '.'),
+                          );
+                          if (parsed == null || parsed <= 0) {
+                            return 'Wajib diisi';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _priceController,
+                        keyboardType:
+                            const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(
+                          labelText: 'Harga per unit',
+                          hintText: '0',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          final parsed = double.tryParse(
+                            (value ?? '').replaceAll(',', '.'),
+                          );
+                          if (parsed == null || parsed <= 0) {
+                            return 'Wajib diisi';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                if (_usesLotUnit)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      '1 lot = $sharesPerLot lembar. Harga per unit diisi per lembar.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
+                    ),
+                  ),
+                const SizedBox(height: 16),
+
+                TextFormField(
+                  controller: _feeController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Biaya (opsional)',
+                    hintText: '0',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.calendar_today_outlined),
+                  title: Text(
+                    _selectedDate != null
+                        ? DateFormat('d MMMM yyyy', 'id_ID').format(_selectedDate!)
+                        : 'Hari ini (default)',
+                  ),
+                  subtitle: const Text('Tanggal pembelian (opsional)'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _pickDate,
+                ),
+                const SizedBox(height: 8),
+
+                TextFormField(
+                  controller: _noteController,
+                  decoration: const InputDecoration(
+                    labelText: 'Catatan (opsional)',
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 2,
+                ),
+                const SizedBox(height: 24),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: AppColors.income),
+                    onPressed: _isSaving ? null : _save,
+                    child: _isSaving
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Simpan Pembelian'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

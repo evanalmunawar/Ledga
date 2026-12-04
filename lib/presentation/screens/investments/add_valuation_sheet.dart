@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/currency_formatter.dart';
+import '../../providers/investment_providers.dart';
 import '../../providers/repository_providers.dart';
 
 /// Menampilkan bottom sheet untuk mencatat harga pasar terbaru sebuah holding.
@@ -151,20 +154,25 @@ class _AddValuationSheetState extends ConsumerState<_AddValuationSheet> {
   }
 }
 
-/// Menampilkan bottom sheet untuk mencatat dividen/bunga yang diterima.
-Future<void> showAddDividendSheet(BuildContext context, {required String holdingId}) {
+/// Menampilkan bottom sheet untuk mencatat dividen/bunga yang diterima,
+/// dihitung otomatis dari dividen per lembar dikali kuantitas yang dipegang.
+///
+/// Tanggal boleh diisi ke masa depan (dividen terjadwal/akan datang) --
+/// jika begitu, dividen ini belum masuk ke saldo kas akun investasi
+/// sampai tanggalnya tiba dan dicek ulang otomatis saat aplikasi dibuka.
+Future<void> showAddDividendSheet(BuildContext context, {required Holding holding}) {
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (context) => _AddDividendSheet(holdingId: holdingId),
+    builder: (context) => _AddDividendSheet(holding: holding),
   );
 }
 
 class _AddDividendSheet extends ConsumerStatefulWidget {
-  final String holdingId;
+  final Holding holding;
 
-  const _AddDividendSheet({required this.holdingId});
+  const _AddDividendSheet({required this.holding});
 
   @override
   ConsumerState<_AddDividendSheet> createState() => _AddDividendSheetState();
@@ -172,39 +180,44 @@ class _AddDividendSheet extends ConsumerStatefulWidget {
 
 class _AddDividendSheetState extends ConsumerState<_AddDividendSheet> {
   final _formKey = GlobalKey<FormState>();
-  final _amountController = TextEditingController();
+  final _amountPerShareController = TextEditingController();
   final _noteController = TextEditingController();
   DateTime? _selectedDate;
   bool _isSaving = false;
 
   @override
   void dispose() {
-    _amountController.dispose();
+    _amountPerShareController.dispose();
     _noteController.dispose();
     super.dispose();
   }
 
   Future<void> _pickDate() async {
+    // Dividen boleh dijadwalkan ke masa depan, jadi batas atas tanggal
+    // sengaja dilonggarkan (berbeda dari form beli/jual/valuasi yang
+    // mencatat kejadian yang sudah lewat).
     final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate ?? DateTime.now(),
       firstDate: DateTime(1990),
-      lastDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
     );
     if (picked != null) {
       setState(() => _selectedDate = picked);
     }
   }
 
-  Future<void> _save() async {
+  Future<void> _save(double currentQuantity) async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSaving = true);
 
-    final amount = double.tryParse(_amountController.text.replaceAll(',', '.')) ?? 0;
+    final amountPerShare =
+        double.tryParse(_amountPerShareController.text.replaceAll(',', '.')) ?? 0;
 
     await ref.read(holdingRepositoryProvider).addDividend(
-          holdingId: widget.holdingId,
-          amount: amount,
+          holdingId: widget.holding.id,
+          amountPerShare: amountPerShare,
+          quantityAtRecord: currentQuantity,
           date: _selectedDate,
           note: _noteController.text.trim(),
         );
@@ -216,6 +229,13 @@ class _AddDividendSheetState extends ConsumerState<_AddDividendSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final summaryAsync = ref.watch(holdingSummaryProvider(widget.holding));
+    final currentQuantity = summaryAsync.value?.currentQuantity ?? 0;
+    final amountPerShare =
+        double.tryParse(_amountPerShareController.text.replaceAll(',', '.')) ?? 0;
+    final totalDividend = amountPerShare * currentQuantity;
+    final isScheduled = _selectedDate != null && _selectedDate!.isAfter(DateTime.now());
+
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
@@ -242,15 +262,23 @@ class _AddDividendSheetState extends ConsumerState<_AddDividendSheet> {
               ),
               const SizedBox(height: 16),
               Text('Catat Dividen', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 4),
+              Text(
+                'Dipegang saat ini: ${_formatQty(currentQuantity)} ${widget.holding.unit}',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
+              ),
               const SizedBox(height: 20),
               TextFormField(
-                controller: _amountController,
+                controller: _amountPerShareController,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  labelText: 'Jumlah dividen diterima',
+                decoration: InputDecoration(
+                  labelText: 'Dividen per ${_singularUnit(widget.holding.unit)}',
                   hintText: '0',
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
                 ),
+                onChanged: (_) => setState(() {}),
                 validator: (value) {
                   final parsed = double.tryParse((value ?? '').replaceAll(',', '.'));
                   if (parsed == null || parsed <= 0) {
@@ -258,6 +286,14 @@ class _AddDividendSheetState extends ConsumerState<_AddDividendSheet> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Total diterima: ${CurrencyFormatter.format(totalDividend, currencyCode: widget.holding.currency)}',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.income,
+                    ),
               ),
               const SizedBox(height: 16),
               ListTile(
@@ -268,6 +304,12 @@ class _AddDividendSheetState extends ConsumerState<_AddDividendSheet> {
                       ? DateFormat('d MMMM yyyy', 'id_ID').format(_selectedDate!)
                       : 'Hari ini (default)',
                 ),
+                subtitle: isScheduled
+                    ? const Text(
+                        'Akan datang -- dicairkan otomatis saat tanggalnya tiba',
+                        style: TextStyle(color: AppColors.primary),
+                      )
+                    : null,
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _pickDate,
               ),
@@ -284,7 +326,7 @@ class _AddDividendSheetState extends ConsumerState<_AddDividendSheet> {
                 width: double.infinity,
                 child: FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: AppColors.income),
-                  onPressed: _isSaving ? null : _save,
+                  onPressed: _isSaving ? null : () => _save(currentQuantity),
                   child: _isSaving
                       ? const SizedBox(
                           width: 20,
@@ -299,5 +341,15 @@ class _AddDividendSheetState extends ConsumerState<_AddDividendSheet> {
         ),
       ),
     );
+  }
+
+  String _formatQty(double value) {
+    if (value == value.roundToDouble()) return value.toInt().toString();
+    return value.toStringAsFixed(4);
+  }
+
+  String _singularUnit(String unit) {
+    // "lembar" sudah tunggal; dipisah agar mudah diperluas jika ada satuan lain.
+    return unit;
   }
 }

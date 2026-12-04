@@ -57,8 +57,15 @@ class _AppInitializerState extends ConsumerState<_AppInitializer> {
   @override
   void initState() {
     super.initState();
-    _initFuture =
-        ref.read(categoryRepositoryProvider).seedDefaultCategoriesIfEmpty();
+    _initFuture = _initialize();
+  }
+
+  Future<void> _initialize() async {
+    await ref.read(categoryRepositoryProvider).seedDefaultCategoriesIfEmpty();
+    // Dividen terjadwal yang tanggalnya sudah tiba ditandai cair di sini,
+    // setiap kali aplikasi dibuka (bukan lewat background job, karena
+    // aplikasi ini 100% offline tanpa server).
+    await ref.read(dividendMaturityCheckerProvider).checkAndMarkMaturedDividends();
   }
 
   @override

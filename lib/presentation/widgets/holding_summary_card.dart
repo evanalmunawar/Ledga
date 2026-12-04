@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/asset_type_helper.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -22,6 +23,13 @@ class HoldingSummaryCard extends StatelessWidget {
         : gain >= 0
             ? AppColors.income
             : AppColors.expense;
+
+    // Saham Indonesia ditampilkan dalam satuan Lot (1 lot = 100 lembar),
+    // walau disimpan sebagai lembar di database.
+    final usesLotUnit = summary.assetType == 'stock' && summary.currency == 'IDR';
+    final displayQuantity =
+        usesLotUnit ? summary.currentQuantity / sharesPerLot : summary.currentQuantity;
+    final displayUnit = usesLotUnit ? 'lot' : summary.unit;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -52,7 +60,7 @@ class HoldingSummaryCard extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         Text(
-                          '${_formatQuantity(summary.currentQuantity)} ${summary.unit}',
+                          '${_formatQuantity(displayQuantity)} $displayUnit',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                 color: Theme.of(context).colorScheme.outline,
                               ),

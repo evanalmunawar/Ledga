@@ -22,12 +22,13 @@ part 'app_database.g.dart';
   InvestmentLots,
   ValuationSnapshots,
   Dividends,
+  InvestmentCashFlows,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -45,6 +46,18 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(investmentLots);
             await m.createTable(valuationSnapshots);
             await m.createTable(dividends);
+          }
+          if (from < 3) {
+            // Versi 3 menambahkan saldo kas akun investasi (InvestmentCashFlows)
+            // dan mengubah struktur Dividends menjadi per-lembar dengan status
+            // cair/terjadwal. Tabel dividends lama dibuat ulang dengan skema
+            // baru -- aman karena fitur investasi masih tahap awal pengembangan
+            // dan belum ada rilis publik yang bergantung pada skema lama.
+            if (from >= 2) {
+              await m.deleteTable('dividends');
+              await m.createTable(dividends);
+            }
+            await m.createTable(investmentCashFlows);
           }
         },
       );

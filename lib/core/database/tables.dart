@@ -168,16 +168,75 @@ class ValuationSnapshots extends Table {
 }
 
 /// Pencatatan dividen/bunga/bagi hasil yang diterima dari sebuah holding.
+///
+/// Dividen dicatat per lembar/unit ([amountPerShare]); total yang diterima
+/// dihitung otomatis dari kuantitas yang dipegang pada tanggal pencatatan.
+/// [date] boleh di masa depan (dividen terjadwal/akan datang) -- jika
+/// begitu, [isPaid] bernilai false sampai tanggalnya tiba, baru kemudian
+/// otomatis ditandai cair dan dananya masuk ke saldo kas akun investasi
+/// (lihat [InvestmentCashFlowRepository]/pengecekan saat aplikasi dibuka).
 class Dividends extends Table {
   TextColumn get id => text()();
 
   TextColumn get holdingId => text().references(Holdings, #id)();
 
+  /// Dividen per lembar/unit. Total diterima = amountPerShare * kuantitas
+  /// yang dipegang pada tanggal pencatatan ini.
+  RealColumn get amountPerShare => real()();
+
+  /// Kuantitas yang dipegang saat dividen ini dicatat -- disimpan sebagai
+  /// snapshot supaya totalnya tidak berubah walau holding berkurang/bertambah
+  /// setelahnya.
+  RealColumn get quantityAtRecord => real()();
+
+  DateTimeColumn get date => dateTime().withDefault(currentDateAndTime)();
+
+  /// true jika dividen ini sudah cair (masuk ke saldo kas akun investasi).
+  /// Dividen dengan tanggal di masa depan dicatat false sampai tanggalnya
+  /// tiba.
+  BoolColumn get isPaid => boolean().withDefault(const Constant(true))();
+
+  TextColumn get note => text().withDefault(const Constant(''))();
+
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Satu pergerakan kas pada akun investasi (RDN): transfer masuk/keluar
+/// dari/ke dompet biasa, pembelian aset (kas berkurang), penjualan aset
+/// (kas bertambah), atau dividen cair (kas bertambah).
+///
+/// Saldo kas sebuah akun investasi dihitung dari seluruh baris di tabel
+/// ini, bukan disimpan statis -- konsisten dengan cara saldo akun dompet
+/// biasa dihitung dari [Transactions].
+class InvestmentCashFlows extends Table {
+  TextColumn get id => text()();
+
+  TextColumn get investmentAccountId =>
+      text().references(InvestmentAccounts, #id)();
+
+  /// Disimpan sebagai string: transferIn | transferOut | buy | sell | dividend
+  TextColumn get flowType => text()();
+
+  /// Nilai pergerakan, selalu disimpan positif; arah (tambah/kurang saldo)
+  /// ditentukan oleh [flowType] saat dihitung.
   RealColumn get amount => real()();
+
+  /// Diisi untuk transferIn/transferOut: akun dompet biasa yang terlibat.
+  TextColumn get relatedAccountId => text().nullable().references(Accounts, #id)();
+
+  /// Diisi untuk buy/sell/dividend: lot atau dividen investasi yang memicu
+  /// pergerakan kas ini, supaya bisa ditelusuri baliknya.
+  TextColumn get relatedLotId => text().nullable().references(InvestmentLots, #id)();
+  TextColumn get relatedDividendId => text().nullable().references(Dividends, #id)();
 
   DateTimeColumn get date => dateTime().withDefault(currentDateAndTime)();
 
   TextColumn get note => text().withDefault(const Constant(''))();
+
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};

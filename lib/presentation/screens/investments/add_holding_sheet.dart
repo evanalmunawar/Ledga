@@ -75,8 +75,13 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
 
     final holdingRepo = ref.read(holdingRepositoryProvider);
 
-    final quantity =
+    final inputQuantity =
         double.tryParse(_quantityController.text.replaceAll(',', '.')) ?? 0;
+    // Saham Indonesia (IDR) diinput dalam satuan Lot, tapi disimpan sebagai
+    // lembar di database (satuan dasar) -- 1 lot = 100 lembar.
+    final usesLotUnit = _selectedAssetType == 'stock' && _selectedCurrency == 'IDR';
+    final quantity = usesLotUnit ? inputQuantity * sharesPerLot : inputQuantity;
+
     final price = double.tryParse(_priceController.text.replaceAll(',', '.')) ?? 0;
     final fee = double.tryParse(_feeController.text.replaceAll(',', '.')) ?? 0;
 
@@ -112,9 +117,12 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
     }
   }
 
+  bool get _usesLotUnit => _selectedAssetType == 'stock' && _selectedCurrency == 'IDR';
+
   @override
   Widget build(BuildContext context) {
-    final unit = AssetTypeHelper.defaultUnitFor(_selectedAssetType);
+    final unit =
+        _usesLotUnit ? 'lot' : AssetTypeHelper.defaultUnitFor(_selectedAssetType);
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -231,6 +239,16 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
                     ),
                   ],
                 ),
+                if (_usesLotUnit)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      '1 lot = $sharesPerLot lembar. Harga per unit diisi per lembar.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
+                    ),
+                  ),
                 const SizedBox(height: 16),
 
                 Row(

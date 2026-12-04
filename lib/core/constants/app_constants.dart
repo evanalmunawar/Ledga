@@ -43,3 +43,15 @@ enum LotType {
   buy,
   sell,
 }
+
+/// Jenis pergerakan kas pada akun investasi.
+enum CashFlowType {
+  transferIn,
+  transferOut,
+  buy,
+  sell,
+  dividend,
+}
+
+/// Jumlah lembar saham dalam satu lot, sesuai standar Bursa Efek Indonesia.
+const int sharesPerLot = 100;

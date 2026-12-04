@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../providers/investment_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../../widgets/holding_summary_card.dart';
-import 'add_holding_sheet.dart';
+import 'add_lot_to_holding_sheet.dart';
 import 'add_valuation_sheet.dart';
 import 'sell_holding_sheet.dart';
 
@@ -63,10 +64,7 @@ class HoldingDetailScreen extends ConsumerWidget {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => showAddHoldingSheet(
-                      context,
-                      investmentAccountId: holding.investmentAccountId,
-                    ),
+                    onPressed: () => showAddLotToHoldingSheet(context, holding: holding),
                     icon: const Icon(Icons.add, size: 18),
                     label: const Text('Beli'),
                   ),
@@ -95,8 +93,7 @@ class HoldingDetailScreen extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () =>
-                        showAddDividendSheet(context, holdingId: holding.id),
+                    onPressed: () => showAddDividendSheet(context, holding: holding),
                     icon: const Icon(Icons.savings_outlined, size: 18),
                     label: const Text('Dividen'),
                   ),
@@ -112,11 +109,16 @@ class HoldingDetailScreen extends ConsumerWidget {
                 if (lots.isEmpty) {
                   return const _EmptyHint(text: 'Belum ada transaksi beli/jual.');
                 }
+                final usesLotUnit =
+                    holding.assetType == 'stock' && holding.currency == 'IDR';
                 return Card(
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: lots.reversed.map((lot) {
                       final isBuy = lot.lotType == 'buy';
+                      final displayQty =
+                          usesLotUnit ? lot.quantity / sharesPerLot : lot.quantity;
+                      final unitLabel = usesLotUnit ? 'lot' : holding.unit;
                       return ListTile(
                         leading: CircleAvatar(
                           backgroundColor:
@@ -129,7 +131,7 @@ class HoldingDetailScreen extends ConsumerWidget {
                           ),
                         ),
                         title: Text(
-                          '${isBuy ? 'Beli' : 'Jual'} ${_formatQty(lot.quantity)} ${holding.unit}',
+                          '${isBuy ? 'Beli' : 'Jual'} ${_formatQty(displayQty)} $unitLabel',
                         ),
                         subtitle: Text(
                           '${DateFormat('d MMM yyyy', 'id_ID').format(lot.date)} • '
@@ -188,12 +190,26 @@ class HoldingDetailScreen extends ConsumerWidget {
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: dividends.map((d) {
+                      final total = d.amountPerShare * d.quantityAtRecord;
                       return ListTile(
-                        leading: const Icon(Icons.savings_outlined),
-                        title: Text(
-                          CurrencyFormatter.format(d.amount, currencyCode: holding.currency),
+                        leading: Icon(
+                          Icons.savings_outlined,
+                          color: d.isPaid ? null : Theme.of(context).colorScheme.outline,
                         ),
-                        subtitle: Text(DateFormat('d MMM yyyy', 'id_ID').format(d.date)),
+                        title: Text(
+                          CurrencyFormatter.format(total, currencyCode: holding.currency),
+                        ),
+                        subtitle: Text(
+                          '${DateFormat('d MMM yyyy', 'id_ID').format(d.date)} • '
+                          '${CurrencyFormatter.format(d.amountPerShare, currencyCode: holding.currency)}/${holding.unit}',
+                        ),
+                        trailing: d.isPaid
+                            ? null
+                            : Chip(
+                                label: const Text('Akan datang', style: TextStyle(fontSize: 11)),
+                                visualDensity: VisualDensity.compact,
+                                backgroundColor: AppColors.primary.withOpacity(0.1),
+                              ),
                       );
                     }).toList(),
                   ),

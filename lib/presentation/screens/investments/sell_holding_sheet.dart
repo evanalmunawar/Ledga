@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../providers/investment_providers.dart';
@@ -35,6 +36,10 @@ class _SellHoldingSheetState extends ConsumerState<_SellHoldingSheet> {
   DateTime? _selectedDate;
   bool _isSaving = false;
 
+  /// Saham Indonesia (IDR) dicatat dalam satuan Lot (1 lot = 100 lembar).
+  bool get _usesLotUnit =>
+      widget.holding.assetType == 'stock' && widget.holding.currency == 'IDR';
+
   @override
   void dispose() {
     _quantityController.dispose();
@@ -55,18 +60,21 @@ class _SellHoldingSheetState extends ConsumerState<_SellHoldingSheet> {
     }
   }
 
-  Future<void> _save(double currentQuantity) async {
+  Future<void> _save(double currentQuantityInShares) async {
     if (!_formKey.currentState!.validate()) return;
 
-    final quantity =
+    final inputQuantity =
         double.tryParse(_quantityController.text.replaceAll(',', '.')) ?? 0;
+    final quantityInShares = _usesLotUnit ? inputQuantity * sharesPerLot : inputQuantity;
 
-    if (quantity > currentQuantity) {
+    if (quantityInShares > currentQuantityInShares) {
+      final maxDisplay = _usesLotUnit
+          ? _formatQty(currentQuantityInShares / sharesPerLot)
+          : _formatQty(currentQuantityInShares);
+      final unitLabel = _usesLotUnit ? 'lot' : widget.holding.unit;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Jumlah jual melebihi kuantitas yang dipegang (${_formatQty(currentQuantity)} ${widget.holding.unit}).',
-          ),
+          content: Text('Jumlah jual melebihi kuantitas yang dipegang ($maxDisplay $unitLabel).'),
         ),
       );
       return;
@@ -80,7 +88,7 @@ class _SellHoldingSheetState extends ConsumerState<_SellHoldingSheet> {
     await ref.read(holdingRepositoryProvider).addLot(
           holdingId: widget.holding.id,
           lotType: 'sell',
-          quantity: quantity,
+          quantity: quantityInShares,
           pricePerUnit: price,
           fee: fee,
           date: _selectedDate,
@@ -99,7 +107,10 @@ class _SellHoldingSheetState extends ConsumerState<_SellHoldingSheet> {
   @override
   Widget build(BuildContext context) {
     final summaryAsync = ref.watch(holdingSummaryProvider(widget.holding));
-    final currentQuantity = summaryAsync.value?.currentQuantity ?? 0;
+    final currentQuantityInShares = summaryAsync.value?.currentQuantity ?? 0;
+    final displayQuantity =
+        _usesLotUnit ? currentQuantityInShares / sharesPerLot : currentQuantityInShares;
+    final unitLabel = _usesLotUnit ? 'lot' : widget.holding.unit;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -131,7 +142,7 @@ class _SellHoldingSheetState extends ConsumerState<_SellHoldingSheet> {
                 Text('Catat Penjualan', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 4),
                 Text(
-                  'Dipegang saat ini: ${_formatQty(currentQuantity)} ${widget.holding.unit}',
+                  'Dipegang saat ini: ${_formatQty(displayQuantity)} $unitLabel',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.outline,
                       ),
@@ -145,7 +156,7 @@ class _SellHoldingSheetState extends ConsumerState<_SellHoldingSheet> {
                         keyboardType:
                             const TextInputType.numberWithOptions(decimal: true),
                         decoration: InputDecoration(
-                          labelText: 'Jumlah jual (${widget.holding.unit})',
+                          labelText: 'Jumlah jual ($unitLabel)',
                           hintText: '0',
                           border: const OutlineInputBorder(),
                         ),
@@ -184,6 +195,16 @@ class _SellHoldingSheetState extends ConsumerState<_SellHoldingSheet> {
                     ),
                   ],
                 ),
+                if (_usesLotUnit)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      '1 lot = $sharesPerLot lembar. Harga jual diisi per lembar.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
+                    ),
+                  ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _feeController,
@@ -211,7 +232,7 @@ class _SellHoldingSheetState extends ConsumerState<_SellHoldingSheet> {
                   width: double.infinity,
                   child: FilledButton(
                     style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
-                    onPressed: _isSaving ? null : () => _save(currentQuantity),
+                    onPressed: _isSaving ? null : () => _save(currentQuantityInShares),
                     child: _isSaving
                         ? const SizedBox(
                             width: 20,

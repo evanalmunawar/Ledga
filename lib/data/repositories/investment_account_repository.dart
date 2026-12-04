@@ -50,8 +50,70 @@ class InvestmentAccountRepository {
     return rows.length;
   }
 
+  /// Stream seluruh pergerakan kas (transfer, beli, jual, dividen) pada
+  /// sebuah akun investasi, terbaru lebih dulu. Dipakai untuk menghitung
+  /// saldo kas akun ini secara reaktif dan menampilkan riwayatnya.
+  Stream<List<InvestmentCashFlow>> watchCashFlows(String investmentAccountId) {
+    return (_db.select(_db.investmentCashFlows)
+          ..where((cf) => cf.investmentAccountId.equals(investmentAccountId))
+          ..orderBy([(cf) => OrderingTerm.desc(cf.date)]))
+        .watch();
+  }
+
+  /// Mencatat transfer dana dari sebuah akun dompet biasa KE akun investasi
+  /// ini (menambah saldo kas akun investasi), sekaligus mencatat
+  /// pengeluaran yang sesuai pada akun dompet sumbernya.
+  Future<void> transferIn({
+    required String investmentAccountId,
+    required String fromAccountId,
+    required double amount,
+    DateTime? date,
+    String note = '',
+  }) async {
+    final effectiveDate = date ?? DateTime.now();
+    await _db.into(_db.investmentCashFlows).insert(
+          InvestmentCashFlowsCompanion.insert(
+            id: _uuid.v4(),
+            investmentAccountId: investmentAccountId,
+            flowType: 'transferIn',
+            amount: amount,
+            relatedAccountId: Value(fromAccountId),
+            date: Value(effectiveDate),
+            note: Value(note),
+          ),
+        );
+  }
+
+  /// Mencatat transfer dana DARI akun investasi ini ke sebuah akun dompet
+  /// biasa (mengurangi saldo kas akun investasi).
+  Future<void> transferOut({
+    required String investmentAccountId,
+    required String toAccountId,
+    required double amount,
+    DateTime? date,
+    String note = '',
+  }) async {
+    final effectiveDate = date ?? DateTime.now();
+    await _db.into(_db.investmentCashFlows).insert(
+          InvestmentCashFlowsCompanion.insert(
+            id: _uuid.v4(),
+            investmentAccountId: investmentAccountId,
+            flowType: 'transferOut',
+            amount: amount,
+            relatedAccountId: Value(toAccountId),
+            date: Value(effectiveDate),
+            note: Value(note),
+          ),
+        );
+  }
+
+  Future<void> deleteCashFlow(String cashFlowId) {
+    return (_db.delete(_db.investmentCashFlows)..where((cf) => cf.id.equals(cashFlowId)))
+        .go();
+  }
+
   /// Menghapus akun investasi secara permanen beserta seluruh holding,
-  /// lot, valuasi, dan dividen yang terkait dengannya.
+  /// lot, valuasi, dividen, dan pergerakan kas yang terkait dengannya.
   Future<void> deleteAccountPermanently(String investmentAccountId) async {
     await _db.transaction(() async {
       final relatedHoldings = await (_db.select(_db.holdings)
@@ -70,6 +132,9 @@ class InvestmentAccountRepository {
             .go();
       }
 
+      await (_db.delete(_db.investmentCashFlows)
+            ..where((cf) => cf.investmentAccountId.equals(investmentAccountId)))
+          .go();
       await (_db.delete(_db.holdings)
             ..where((h) => h.investmentAccountId.equals(investmentAccountId)))
           .go();
@@ -78,4 +143,29 @@ class InvestmentAccountRepository {
           .go();
     });
   }
+}
+
+/// Fungsi murni untuk menghitung saldo kas sebuah akun investasi dari
+/// seluruh [InvestmentCashFlow]-nya.
+///
+/// transferIn, sell, dan dividend MENAMBAH saldo; transferOut dan buy
+/// MENGURANGI saldo. Dipisah sebagai fungsi murni (bukan query database)
+/// supaya bisa dipakai di dalam provider yang reaktif terhadap stream
+/// cash flow, konsisten dengan pola [computeHoldingSummary].
+double computeCashBalance(List<InvestmentCashFlow> cashFlows) {
+  double balance = 0;
+  for (final flow in cashFlows) {
+    switch (flow.flowType) {
+      case 'transferIn':
+      case 'sell':
+      case 'dividend':
+        balance += flow.amount;
+        break;
+      case 'transferOut':
+      case 'buy':
+        balance -= flow.amount;
+        break;
+    }
+  }
+  return balance;
 }
