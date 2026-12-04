@@ -20,6 +20,11 @@ on:
 env:
   FLUTTER_VERSION: "3.22.2"
 
+# Dibutuhkan agar action-gh-release bisa membuat/memperbarui release dan
+# meng-upload file APK sebagai asset-nya.
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build & sign APK
@@ -126,8 +131,29 @@ jobs:
           path: build/app/outputs/bundle/release/*.aab
           retention-days: 30
 
-      # Membuat GitHub Release otomatis saat ada tag versi, mis. v0.1.0
-      - name: Buat GitHub Release
+      # Setiap push ke main yang berhasil build akan memperbarui SATU release
+      # tetap bertag "latest" -- supaya ada satu link download yang selalu
+      # mengarah ke APK paling baru, tanpa perlu push tag versi atau buka
+      # tab Actions setiap kali. Ini ditandai sebagai prerelease karena
+      # dibangun otomatis dari branch main (bukan rilis resmi bertanda versi).
+      - name: Update rilis "latest" (build terbaru dari main)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Build terbaru (otomatis dari main)"
+          prerelease: true
+          body: |
+            APK hasil build otomatis dari commit terbaru di branch `main`.
+            Link ini selalu mengarah ke build paling baru -- tidak perlu buka tab Actions.
+
+            Commit: ${{ github.sha }}
+          files: |
+            build/app/outputs/flutter-apk/*.apk
+          generate_release_notes: false
+
+      # Membuat GitHub Release resmi bertanda versi saat ada tag v* (mis. v0.1.0).
+      - name: Buat GitHub Release resmi (tag versi)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
