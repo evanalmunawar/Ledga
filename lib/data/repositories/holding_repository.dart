@@ -125,7 +125,7 @@ class HoldingRepository {
               flowType: lotType == 'buy' ? 'buy' : 'sell',
               amount: cashAmount,
               relatedLotId: Value(lotId),
-              date: effectiveDate,
+              date: Value(effectiveDate),
             ),
           );
     });
@@ -259,7 +259,7 @@ class HoldingRepository {
               flowType: 'dividend',
               amount: totalAmount,
               relatedDividendId: Value(dividend.id),
-              date: dividend.date,
+              date: Value(dividend.date),
             ),
           );
     });

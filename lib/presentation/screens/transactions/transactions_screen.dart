@@ -36,9 +36,9 @@ class TransactionsScreen extends ConsumerWidget {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: const PeriodFilterBar(),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: PeriodFilterBar(),
             ),
             if (transactions.isNotEmpty)
               Padding(
