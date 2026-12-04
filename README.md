@@ -5,6 +5,22 @@
 [![Build Android](https://github.com/evanalmunawar/Ledga/actions/workflows/build-android.yml/badge.svg)](https://github.com/evanalmunawar/Ledga/actions/workflows/build-android.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
+## Unduh
+
+**[⬇️ Unduh APK terbaru](https://github.com/evanalmunawar/Ledga/releases/download/latest/app-arm64-v8a-release.apk)**
+
+Link di atas selalu mengarah ke build paling baru dari branch `main` — otomatis
+ter-update setiap kali ada perubahan kode, tanpa perlu membuka tab Actions.
+APK ini belum ditandatangani untuk Play Store (tanda tangan debug-ke-release
+dari CI), cocok untuk testing harian.
+
+Untuk melihat semua versi beserta catatan perubahannya, kunjungi halaman
+[Releases](https://github.com/evanalmunawar/Ledga/releases).
+
+> Perangkat kebanyakan memakai arsitektur `arm64-v8a`. Jika APK di atas tidak
+> terpasang, cek halaman [Releases](https://github.com/evanalmunawar/Ledga/releases/tag/latest)
+> untuk varian `armeabi-v7a` atau `x86_64`.
+
 ## Fitur
 
 ### Tersedia di versi awal (v0.x)
