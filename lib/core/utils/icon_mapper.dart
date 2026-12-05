@@ -22,6 +22,7 @@ class IconMapper {
     'account_balance_wallet': Icons.account_balance_wallet,
     'account_balance': Icons.account_balance,
     'payments': Icons.payments,
+    'trending_up': Icons.trending_up,
   };
 
   static IconData fromName(String name) {

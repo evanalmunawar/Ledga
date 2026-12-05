@@ -15,13 +15,20 @@ const List<Map<String, dynamic>> defaultCategories = [
   {'name': 'Kesehatan', 'type': 'expense', 'icon': 'medical_services', 'color': 0xFF2ECC71},
   {'name': 'Hiburan', 'type': 'expense', 'icon': 'movie', 'color': 0xFFE91E63},
   {'name': 'Pendidikan', 'type': 'expense', 'icon': 'school', 'color': 0xFF1ABC9C},
+  {'name': 'Investasi', 'type': 'expense', 'icon': 'trending_up', 'color': 0xFF2047C9},
   {'name': 'Lainnya', 'type': 'expense', 'icon': 'category', 'color': 0xFF95A5A6},
   // Kategori pemasukan
   {'name': 'Gaji', 'type': 'income', 'icon': 'work', 'color': 0xFF1FA971},
   {'name': 'Bonus', 'type': 'income', 'icon': 'card_giftcard', 'color': 0xFFF5A623},
   {'name': 'Usaha', 'type': 'income', 'icon': 'storefront', 'color': 0xFF3498DB},
+  {'name': 'Investasi', 'type': 'income', 'icon': 'trending_up', 'color': 0xFF2047C9},
   {'name': 'Lainnya', 'type': 'income', 'icon': 'category', 'color': 0xFF95A5A6},
 ];
+
+/// Nama kategori khusus yang dipakai otomatis untuk transaksi transfer
+/// antara dompet dan akun investasi (lihat [InvestmentTransferService]).
+/// Harus selalu sinkron dengan nama "Investasi" di [defaultCategories] di atas.
+const String investmentCategoryName = 'Investasi';
 
 /// Lapisan akses data untuk kategori transaksi.
 class CategoryRepository {
@@ -37,6 +44,19 @@ class CategoryRepository {
   Future<List<Category>> getCategoriesByType(String type) {
     return (_db.select(_db.categories)..where((c) => c.type.equals(type)))
         .get();
+  }
+
+  /// Mencari kategori "Investasi" untuk jenis transaksi tertentu (expense
+  /// saat top-up ke akun investasi, income saat tarik dana darinya).
+  /// Dipakai oleh [InvestmentTransferService] agar transaksi dompet yang
+  /// tercipta dari transfer ke/dari RDN otomatis masuk kategori ini,
+  /// bukan tanpa kategori. Mengembalikan null jika kategori ini entah
+  /// kenapa sudah dihapus pengguna (transaksi tetap tercatat, hanya saja
+  /// tanpa kategori).
+  Future<Category?> findInvestmentCategory(String type) {
+    return (_db.select(_db.categories)
+          ..where((c) => c.type.equals(type) & c.name.equals(investmentCategoryName)))
+        .getSingleOrNull();
   }
 
   /// Membuat kategori bawaan jika tabel kategori masih kosong.

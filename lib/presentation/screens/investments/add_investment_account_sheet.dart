@@ -156,7 +156,7 @@ class _AddInvestmentAccountSheetState
                   controller: _holderNameController,
                   decoration: const InputDecoration(
                     labelText: 'Nama pemilik rekening (opsional)',
-                    hintText: 'Mis. Evan Almunawar',
+                    hintText: 'Nama sesuai identitas/KTP',
                     border: OutlineInputBorder(),
                   ),
                 ),

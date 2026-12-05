@@ -35,6 +35,7 @@ final investmentTransferServiceProvider = Provider<InvestmentTransferService>((r
     ref.watch(databaseProvider),
     ref.watch(transactionRepositoryProvider),
     ref.watch(investmentAccountRepositoryProvider),
+    ref.watch(categoryRepositoryProvider),
   );
 });
 

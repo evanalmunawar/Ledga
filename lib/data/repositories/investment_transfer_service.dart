@@ -1,4 +1,5 @@
 import '../../core/database/app_database.dart';
+import 'category_repository.dart';
 import 'investment_account_repository.dart';
 import 'transaction_repository.dart';
 
@@ -14,16 +15,18 @@ class InvestmentTransferService {
   final AppDatabase _db;
   final TransactionRepository _transactionRepo;
   final InvestmentAccountRepository _investmentAccountRepo;
+  final CategoryRepository _categoryRepo;
 
   InvestmentTransferService(
     this._db,
     this._transactionRepo,
     this._investmentAccountRepo,
+    this._categoryRepo,
   );
 
   /// Transfer dana dari akun dompet biasa KE akun investasi (top-up RDN).
-  /// Dicatat sebagai pengeluaran pada akun dompet sumber, dan pergerakan
-  /// kas transferIn pada akun investasi tujuan.
+  /// Dicatat sebagai pengeluaran berkategori "Investasi" pada akun dompet
+  /// sumber, dan pergerakan kas transferIn pada akun investasi tujuan.
   Future<void> transferFromWalletToInvestment({
     required String fromAccountId,
     required String investmentAccountId,
@@ -32,11 +35,14 @@ class InvestmentTransferService {
     String note = '',
   }) async {
     final effectiveDate = date ?? DateTime.now();
+    final category = await _categoryRepo.findInvestmentCategory('expense');
+
     await _db.transaction(() async {
       await _transactionRepo.addTransaction(
         type: 'expense',
         amount: amount,
         accountId: fromAccountId,
+        categoryId: category?.id,
         note: note.isEmpty ? 'Transfer ke akun investasi' : note,
         date: effectiveDate,
       );
@@ -51,8 +57,8 @@ class InvestmentTransferService {
   }
 
   /// Transfer dana DARI akun investasi KE akun dompet biasa (tarik dana RDN).
-  /// Dicatat sebagai pemasukan pada akun dompet tujuan, dan pergerakan kas
-  /// transferOut pada akun investasi sumber.
+  /// Dicatat sebagai pemasukan berkategori "Investasi" pada akun dompet
+  /// tujuan, dan pergerakan kas transferOut pada akun investasi sumber.
   Future<void> transferFromInvestmentToWallet({
     required String investmentAccountId,
     required String toAccountId,
@@ -61,11 +67,14 @@ class InvestmentTransferService {
     String note = '',
   }) async {
     final effectiveDate = date ?? DateTime.now();
+    final category = await _categoryRepo.findInvestmentCategory('income');
+
     await _db.transaction(() async {
       await _transactionRepo.addTransaction(
         type: 'income',
         amount: amount,
         accountId: toAccountId,
+        categoryId: category?.id,
         note: note.isEmpty ? 'Transfer dari akun investasi' : note,
         date: effectiveDate,
       );
