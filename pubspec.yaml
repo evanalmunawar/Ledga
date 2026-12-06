@@ -34,7 +34,7 @@ dependencies:
 
   # Export/Import data (enkripsi & pemilihan file)
   cryptography: ^2.7.0
-  file_picker: ^8.3.7
+  file_picker: ^8.3.2
 
 dev_dependencies:
   flutter_test:
