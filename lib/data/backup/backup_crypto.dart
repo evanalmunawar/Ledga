@@ -29,7 +29,6 @@ import 'package:cryptography/cryptography.dart';
 /// pembuat aplikasi ini sendiri (zero-knowledge).
 class BackupCrypto {
   static const int _saltLength = 16;
-  static const int _nonceLength = 12;
   static const int _pbkdf2Iterations = 210000;
   static const int _keyLengthBits = 256;
 
