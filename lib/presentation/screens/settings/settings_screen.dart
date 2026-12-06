@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../providers/theme_provider.dart';
+import '../backup/backup_screen.dart';
 import 'manage_categories_screen.dart';
 
 /// Layar pengaturan: tema aplikasi, kurs mata uang manual, dan info lainnya.
@@ -75,6 +76,21 @@ class SettingsScreen extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 // TODO: Buka dialog/form untuk atur kurs manual.
+              },
+            ),
+            const Divider(),
+            const _SectionHeader(title: 'Data'),
+            ListTile(
+              leading: const Icon(Icons.import_export_outlined),
+              title: const Text('Export & Import Data'),
+              subtitle: const Text('Backup atau pulihkan seluruh data, dengan enkripsi opsional'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => const BackupScreen(),
+                  ),
+                );
               },
             ),
             const Divider(),

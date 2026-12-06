@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/backup/backup_repository.dart';
 import '../../data/repositories/account_repository.dart';
 import '../../data/repositories/category_repository.dart';
 import '../../data/repositories/dividend_maturity_checker.dart';
@@ -44,4 +45,8 @@ final dividendMaturityCheckerProvider = Provider<DividendMaturityChecker>((ref) 
     ref.watch(databaseProvider),
     ref.watch(holdingRepositoryProvider),
   );
+});
+
+final backupRepositoryProvider = Provider<BackupRepository>((ref) {
+  return BackupRepository(ref.watch(databaseProvider));
 });

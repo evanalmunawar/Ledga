@@ -32,6 +32,10 @@ dependencies:
   uuid: ^4.4.0
   shared_preferences: ^2.2.3
 
+  # Export/Import data (enkripsi & pemilihan file)
+  cryptography: ^2.7.0
+  file_picker: ^8.3.7
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
