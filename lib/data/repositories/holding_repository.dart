@@ -202,6 +202,10 @@ class HoldingRepository {
   /// yang dipegang saat ini (dipakai sebagai snapshot untuk menghitung
   /// total dividen = amountPerShare * quantityAtRecord).
   ///
+  /// Jika [date] hari ini atau sudah lewat, dividen langsung ditandai cair
+  /// DAN pergerakan kasnya langsung dicatat saat itu juga (saldo RDN
+  /// langsung bertambah, tanpa menunggu aplikasi dibuka ulang).
+  ///
   /// Jika [date] di masa depan, dividen dicatat dengan isPaid = false
   /// (belum cair, belum masuk ke saldo kas akun investasi) sampai nanti
   /// dicek ulang oleh [DividendMaturityChecker] dan ditandai cair otomatis
@@ -212,21 +216,45 @@ class HoldingRepository {
     required double quantityAtRecord,
     DateTime? date,
     String note = '',
-  }) {
+  }) async {
     final effectiveDate = date ?? DateTime.now();
     final isPaid = !effectiveDate.isAfter(DateTime.now());
+    final dividendId = _uuid.v4();
 
-    return _db.into(_db.dividends).insert(
-          DividendsCompanion.insert(
-            id: _uuid.v4(),
-            holdingId: holdingId,
-            amountPerShare: amountPerShare,
-            quantityAtRecord: quantityAtRecord,
-            date: Value(effectiveDate),
-            isPaid: Value(isPaid),
-            note: Value(note),
-          ),
-        );
+    final holding =
+        await (_db.select(_db.holdings)..where((h) => h.id.equals(holdingId)))
+            .getSingle();
+
+    await _db.transaction(() async {
+      await _db.into(_db.dividends).insert(
+            DividendsCompanion.insert(
+              id: dividendId,
+              holdingId: holdingId,
+              amountPerShare: amountPerShare,
+              quantityAtRecord: quantityAtRecord,
+              date: Value(effectiveDate),
+              isPaid: Value(isPaid),
+              note: Value(note),
+            ),
+          );
+
+      // Jika sudah lunas saat dicatat (bukan dividen terjadwal ke masa
+      // depan), catat pergerakan kasnya sekarang juga -- jangan menunggu
+      // DividendMaturityChecker yang baru jalan lagi saat app dibuka ulang.
+      if (isPaid) {
+        final totalAmount = amountPerShare * quantityAtRecord;
+        await _db.into(_db.investmentCashFlows).insert(
+              InvestmentCashFlowsCompanion.insert(
+                id: _uuid.v4(),
+                investmentAccountId: holding.investmentAccountId,
+                flowType: 'dividend',
+                amount: totalAmount,
+                relatedDividendId: Value(dividendId),
+                date: Value(effectiveDate),
+              ),
+            );
+      }
+    });
   }
 
   Stream<List<Dividend>> watchDividendsForHolding(String holdingId) {

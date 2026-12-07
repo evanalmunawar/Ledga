@@ -7,7 +7,7 @@ import 'backup_crypto.dart';
 import 'backup_serializer.dart';
 
 /// Ekstensi file untuk backup Ledga, terenkripsi maupun tidak.
-const String backupFileExtension = 'ledgabak';
+const String backupFileExtension = 'lda';
 
 /// Hasil dari proses persiapan export: nama file yang disarankan dan isi
 /// file dalam bytes, siap diserahkan ke file picker untuk disimpan. Juga

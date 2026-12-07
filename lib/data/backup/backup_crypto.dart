@@ -59,7 +59,7 @@ class BackupCrypto {
 
   /// Mengenkripsi [plainJsonBytes] (hasil utf8.encode dari JSON backup)
   /// dengan [password] dan [recoveryCode], menghasilkan Map siap di-encode
-  /// sebagai JSON yang akan ditulis ke file `.ledgabak`.
+  /// sebagai JSON yang akan ditulis ke file `.lda`.
   Future<Map<String, dynamic>> encrypt({
     required List<int> plainJsonBytes,
     required String password,

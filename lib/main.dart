@@ -51,13 +51,32 @@ class _AppInitializer extends ConsumerStatefulWidget {
   ConsumerState<_AppInitializer> createState() => _AppInitializerState();
 }
 
-class _AppInitializerState extends ConsumerState<_AppInitializer> {
+class _AppInitializerState extends ConsumerState<_AppInitializer>
+    with WidgetsBindingObserver {
   late final Future<void> _initFuture;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initFuture = _initialize();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Dicek lagi setiap kali aplikasi kembali dibuka dari background
+    // (resume) -- bukan hanya sekali saat cold start -- supaya dividen
+    // terjadwal yang tanggalnya tiba selagi aplikasi sedang di-background
+    // tetap otomatis tercatat cair begitu pengguna kembali membuka aplikasi.
+    if (state == AppLifecycleState.resumed) {
+      ref.read(dividendMaturityCheckerProvider).checkAndMarkMaturedDividends();
+    }
   }
 
   Future<void> _initialize() async {
