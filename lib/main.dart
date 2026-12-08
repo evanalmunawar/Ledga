@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
+import 'presentation/providers/exchange_rate_provider.dart';
 import 'presentation/providers/repository_providers.dart';
 import 'presentation/providers/theme_provider.dart';
 import 'presentation/screens/root_screen.dart';
@@ -76,6 +77,10 @@ class _AppInitializerState extends ConsumerState<_AppInitializer>
     // tetap otomatis tercatat cair begitu pengguna kembali membuka aplikasi.
     if (state == AppLifecycleState.resumed) {
       ref.read(dividendMaturityCheckerProvider).checkAndMarkMaturedDividends();
+      // Kurs otomatis juga dicek ulang saat resume, konsisten dengan
+      // dividen -- aman karena refreshIfStale tidak melakukan apa pun
+      // jika mode manual atau cache masih segar.
+      ref.read(exchangeRateProvider.notifier).refreshIfStale();
     }
   }
 
@@ -85,6 +90,9 @@ class _AppInitializerState extends ConsumerState<_AppInitializer>
     // setiap kali aplikasi dibuka (bukan lewat background job, karena
     // aplikasi ini 100% offline tanpa server).
     await ref.read(dividendMaturityCheckerProvider).checkAndMarkMaturedDividends();
+    // Kurs USD->IDR otomatis di-refresh di sini jika mode otomatis aktif
+    // dan cache sudah lebih dari 6 jam -- lihat ExchangeRateRepository.staleAfter.
+    await ref.read(exchangeRateProvider.notifier).refreshIfStale();
   }
 
   @override

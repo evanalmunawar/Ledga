@@ -1,4 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Dibutuhkan untuk mengambil kurs mata uang otomatis saat online
+         (lihat ExchangeRateRepository). Aplikasi tetap berjalan 100%
+         offline tanpa izin ini -- fitur kurs otomatis saja yang
+         membutuhkannya; kurs manual tidak pernah menyentuh jaringan. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
         android:label="Ledga"
         android:name="${applicationName}"

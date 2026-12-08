@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/currency_formatter.dart';
+import '../../../data/repositories/exchange_rate_repository.dart';
+import '../../providers/exchange_rate_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../backup/backup_screen.dart';
+import '../exchange_rate/exchange_rate_screen.dart';
 import 'manage_categories_screen.dart';
 
 /// Layar pengaturan: tema aplikasi, kurs mata uang manual, dan info lainnya.
@@ -13,6 +17,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
+    final exchangeRate = ref.watch(exchangeRateProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -72,10 +77,19 @@ class SettingsScreen extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.currency_exchange_outlined),
               title: const Text('Kurs USD ke IDR'),
-              subtitle: const Text('Atur kurs manual karena aplikasi offline'),
+              subtitle: Text(
+                exchangeRate.rate != null
+                    ? '1 USD = ${CurrencyFormatter.format(exchangeRate.rate!, currencyCode: 'IDR')} '
+                        '(${exchangeRate.mode == ExchangeRateMode.manual ? 'Manual' : 'Otomatis'})'
+                    : 'Belum diatur',
+              ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
-                // TODO: Buka dialog/form untuk atur kurs manual.
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => const ExchangeRateScreen(),
+                  ),
+                );
               },
             ),
             const Divider(),

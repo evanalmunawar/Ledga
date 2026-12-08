@@ -36,6 +36,9 @@ dependencies:
   cryptography: ^2.7.0
   file_picker: ^8.3.2
 
+  # Kurs mata uang otomatis
+  http: ^1.2.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
