@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../providers/data_providers.dart';
 import '../../widgets/balance_summary_card.dart';
 import '../../widgets/transaction_list_item.dart';
+import '../exchange_rate/exchange_rate_screen.dart';
 import '../transactions/add_transaction_sheet.dart';
 
 /// Layar beranda: menampilkan ringkasan saldo dan transaksi terbaru.
@@ -16,6 +18,7 @@ class HomeScreen extends ConsumerWidget {
     final totalBalance = ref.watch(totalBalanceProvider);
     final monthlyIncome = ref.watch(monthlyIncomeProvider);
     final monthlyExpense = ref.watch(monthlyExpenseProvider);
+    final needsExchangeRate = ref.watch(totalBalanceNeedsExchangeRateProvider);
     final transactionsAsync = ref.watch(transactionsStreamProvider);
     final accountsAsync = ref.watch(accountsStreamProvider);
     final categoriesExpense = ref.watch(expenseCategoriesProvider);
@@ -42,6 +45,27 @@ class HomeScreen extends ConsumerWidget {
                 totalIncome: monthlyIncome,
                 totalExpense: monthlyExpense,
               ),
+              if (needsExchangeRate) ...[
+                const SizedBox(height: 12),
+                Card(
+                  color: AppColors.expense.withOpacity(0.1),
+                  child: ListTile(
+                    leading: const Icon(Icons.warning_amber_rounded, color: AppColors.expense),
+                    title: const Text('Kurs USD belum diatur'),
+                    subtitle: const Text(
+                      'Saldo akun USD belum ikut terhitung di total saldo. Atur kursnya.',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const ExchangeRateScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
               Text(
                 'Transaksi terbaru',

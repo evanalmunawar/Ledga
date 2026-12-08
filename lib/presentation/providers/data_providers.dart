@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../core/database/app_database.dart';
+import '../../core/utils/currency_converter.dart';
+import 'exchange_rate_provider.dart';
 import 'period_filter_provider.dart';
 import 'repository_providers.dart';
 
@@ -24,13 +27,20 @@ final incomeCategoriesProvider = StreamProvider((ref) {
   return ref.watch(categoryRepositoryProvider).watchCategoriesByType('income');
 });
 
-/// Saldo per akun (accountId -> saldo saat ini), dihitung ulang otomatis
-/// setiap kali ada perubahan pada akun ATAU transaksi.
+/// Saldo per akun (accountId -> saldo saat ini), dalam mata uang ASLI
+/// masing-masing akun (belum dikonversi). Dihitung ulang otomatis setiap
+/// kali ada perubahan pada akun ATAU transaksi.
 ///
 /// Dibuat sebagai satu provider gabungan (bukan query per akun) supaya
 /// jumlah query ke database tidak bertambah seiring banyaknya akun, dan
 /// supaya seluruh turunannya (total saldo, kartu per akun) ikut reaktif
 /// terhadap transaksi baru tanpa perlu reload manual.
+///
+/// Untuk menampilkan saldo satu akun apa adanya (mis. kartu di halaman
+/// Dompet), nilai di sini sudah benar dan tidak perlu dikonversi -- akun
+/// USD memang seharusnya menampilkan saldo dalam USD. Konversi ke IDR
+/// hanya diperlukan saat MENJUMLAHKAN nilai lintas akun berbeda mata uang
+/// (lihat [totalBalanceProvider]).
 final accountBalancesProvider = Provider<Map<String, double>>((ref) {
   final accounts = ref.watch(accountsStreamProvider).value ?? [];
   final transactions = ref.watch(transactionsStreamProvider).value ?? [];
@@ -57,40 +67,80 @@ final accountBalancesProvider = Provider<Map<String, double>>((ref) {
   return balances;
 });
 
-/// Total saldo dari seluruh akun. Reaktif terhadap akun dan transaksi.
+/// Memetakan accountId -> kode mata uang akun tersebut. Dipakai untuk
+/// mengetahui mata uang sebuah transaksi lewat accountId-nya, karena
+/// Transaction sendiri tidak menyimpan currency secara langsung.
+final _accountCurrencyMapProvider = Provider<Map<String, String>>((ref) {
+  final accounts = ref.watch(accountsStreamProvider).value ?? [];
+  return {for (final account in accounts) account.id: account.currency};
+});
+
+/// Total saldo dari seluruh akun, DIKONVERSI ke IDR memakai kurs yang
+/// sedang aktif (lihat [exchangeRateProvider]) sehingga akun bermata uang
+/// USD tidak ikut terjumlah mentah-mentah ke saldo IDR. Reaktif terhadap
+/// akun, transaksi, dan perubahan kurs.
 final totalBalanceProvider = Provider<double>((ref) {
   final balances = ref.watch(accountBalancesProvider);
-  return balances.values.fold<double>(0, (sum, balance) => sum + balance);
+  final currencyMap = ref.watch(_accountCurrencyMapProvider);
+  final usdToIdrRate = ref.watch(exchangeRateProvider).rate;
+
+  double total = 0;
+  balances.forEach((accountId, balance) {
+    final currency = currencyMap[accountId] ?? AppConstants.currencyIdr;
+    total += convertToIdr(amount: balance, currencyCode: currency, usdToIdrRate: usdToIdrRate);
+  });
+  return total;
 });
 
-/// Total pemasukan bulan berjalan. Reaktif terhadap transaksi baru.
+/// True jika ada akun USD DAN kurs belum pernah diatur sama sekali --
+/// dalam kondisi ini, [totalBalanceProvider] tidak sepenuhnya akurat
+/// karena saldo USD belum bisa dikonversi. UI (mis. kartu saldo di
+/// Beranda) sebaiknya menampilkan peringatan saat ini bernilai true.
+final totalBalanceNeedsExchangeRateProvider = Provider<bool>((ref) {
+  final currencyMap = ref.watch(_accountCurrencyMapProvider);
+  final hasUsdAccount = currencyMap.values.contains(AppConstants.currencyUsd);
+  final rate = ref.watch(exchangeRateProvider).rate;
+  return hasUsdAccount && rate == null;
+});
+
+/// Total pemasukan bulan berjalan, dikonversi ke IDR lintas mata uang.
+/// Reaktif terhadap transaksi baru dan perubahan kurs.
 final monthlyIncomeProvider = Provider<double>((ref) {
   final transactions = ref.watch(transactionsStreamProvider).value ?? [];
+  final currencyMap = ref.watch(_accountCurrencyMapProvider);
+  final usdToIdrRate = ref.watch(exchangeRateProvider).rate;
   final now = DateTime.now();
   final start = DateTime(now.year, now.month, 1);
   final end = DateTime(now.year, now.month + 1, 1);
 
   return transactions
       .where((tx) =>
-          tx.type == 'income' &&
-          !tx.date.isBefore(start) &&
-          tx.date.isBefore(end))
-      .fold<double>(0, (sum, tx) => sum + tx.amount);
+          tx.type == 'income' && !tx.date.isBefore(start) && tx.date.isBefore(end))
+      .fold<double>(0, (sum, tx) {
+    final currency = currencyMap[tx.accountId] ?? AppConstants.currencyIdr;
+    return sum +
+        convertToIdr(amount: tx.amount, currencyCode: currency, usdToIdrRate: usdToIdrRate);
+  });
 });
 
-/// Total pengeluaran bulan berjalan. Reaktif terhadap transaksi baru.
+/// Total pengeluaran bulan berjalan, dikonversi ke IDR lintas mata uang.
+/// Reaktif terhadap transaksi baru dan perubahan kurs.
 final monthlyExpenseProvider = Provider<double>((ref) {
   final transactions = ref.watch(transactionsStreamProvider).value ?? [];
+  final currencyMap = ref.watch(_accountCurrencyMapProvider);
+  final usdToIdrRate = ref.watch(exchangeRateProvider).rate;
   final now = DateTime.now();
   final start = DateTime(now.year, now.month, 1);
   final end = DateTime(now.year, now.month + 1, 1);
 
   return transactions
       .where((tx) =>
-          tx.type == 'expense' &&
-          !tx.date.isBefore(start) &&
-          tx.date.isBefore(end))
-      .fold<double>(0, (sum, tx) => sum + tx.amount);
+          tx.type == 'expense' && !tx.date.isBefore(start) && tx.date.isBefore(end))
+      .fold<double>(0, (sum, tx) {
+    final currency = currencyMap[tx.accountId] ?? AppConstants.currencyIdr;
+    return sum +
+        convertToIdr(amount: tx.amount, currencyCode: currency, usdToIdrRate: usdToIdrRate);
+  });
 });
 
 /// Daftar transaksi yang sudah difilter sesuai periode aktif
@@ -107,18 +157,34 @@ final filteredTransactionsProvider = Provider<List<LedgerEntry>>((ref) {
       .toList();
 });
 
-/// Total pemasukan pada periode yang sedang difilter di layar Transaksi.
+/// Total pemasukan pada periode yang sedang difilter di layar Transaksi,
+/// dikonversi ke IDR lintas mata uang.
 final filteredIncomeProvider = Provider<double>((ref) {
+  final currencyMap = ref.watch(_accountCurrencyMapProvider);
+  final usdToIdrRate = ref.watch(exchangeRateProvider).rate;
+
   return ref
       .watch(filteredTransactionsProvider)
       .where((tx) => tx.type == 'income')
-      .fold<double>(0, (sum, tx) => sum + tx.amount);
+      .fold<double>(0, (sum, tx) {
+    final currency = currencyMap[tx.accountId] ?? AppConstants.currencyIdr;
+    return sum +
+        convertToIdr(amount: tx.amount, currencyCode: currency, usdToIdrRate: usdToIdrRate);
+  });
 });
 
-/// Total pengeluaran pada periode yang sedang difilter di layar Transaksi.
+/// Total pengeluaran pada periode yang sedang difilter di layar Transaksi,
+/// dikonversi ke IDR lintas mata uang.
 final filteredExpenseProvider = Provider<double>((ref) {
+  final currencyMap = ref.watch(_accountCurrencyMapProvider);
+  final usdToIdrRate = ref.watch(exchangeRateProvider).rate;
+
   return ref
       .watch(filteredTransactionsProvider)
       .where((tx) => tx.type == 'expense')
-      .fold<double>(0, (sum, tx) => sum + tx.amount);
+      .fold<double>(0, (sum, tx) {
+    final currency = currencyMap[tx.accountId] ?? AppConstants.currencyIdr;
+    return sum +
+        convertToIdr(amount: tx.amount, currencyCode: currency, usdToIdrRate: usdToIdrRate);
+  });
 });
