@@ -360,9 +360,17 @@ HoldingSummary computeHoldingSummary({
 
   for (final lot in sortedLots) {
     if (lot.lotType == 'buy') {
+      // Biaya transaksi (fee) ikut menambah modal efektif per lot, sesuai
+      // konvensi broker (mis. "Net Amount" di Stockbit = harga + fee):
+      // average cost per unit jadi sedikit lebih tinggi dari harga beli
+      // mentahnya, karena biaya itu nyata-nyata menambah pengeluaran
+      // untuk mendapatkan unit tersebut.
+      final effectivePricePerUnit = lot.quantity > 0
+          ? lot.pricePerUnit + (lot.fee / lot.quantity)
+          : lot.pricePerUnit;
       buyQueue.add(_BuyLotRemainder(
         remainingQuantity: lot.quantity,
-        pricePerUnit: lot.pricePerUnit,
+        pricePerUnit: effectivePricePerUnit,
       ));
     } else if (lot.lotType == 'sell') {
       var toSell = lot.quantity;
