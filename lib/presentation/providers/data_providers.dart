@@ -7,9 +7,31 @@ import 'exchange_rate_provider.dart';
 import 'period_filter_provider.dart';
 import 'repository_providers.dart';
 
-/// Stream semua akun aktif (belum diarsipkan).
+/// Stream semua akun aktif (belum diarsipkan), termasuk Kantong.
 final accountsStreamProvider = StreamProvider<List<Account>>((ref) {
   return ref.watch(accountRepositoryProvider).watchAllAccounts();
+});
+
+/// Stream hanya dompet biasa (BUKAN Kantong), untuk ditampilkan sebagai
+/// kelompok utama di layar Dompet.
+final topLevelAccountsStreamProvider = StreamProvider<List<Account>>((ref) {
+  return ref.watch(accountRepositoryProvider).watchTopLevelAccounts();
+});
+
+/// Memetakan parentAccountId -> daftar Kantong miliknya, dari seluruh akun
+/// yang sudah di-watch lewat [accountsStreamProvider]. Dipakai di layar
+/// Dompet untuk menampilkan Kantong menyatu di bawah tiap dompet induknya
+/// tanpa query terpisah per dompet.
+final pocketsByParentProvider = Provider<Map<String, List<Account>>>((ref) {
+  final accounts = ref.watch(accountsStreamProvider).value ?? [];
+  final map = <String, List<Account>>{};
+  for (final account in accounts) {
+    final parentId = account.parentAccountId;
+    if (parentId != null) {
+      map.putIfAbsent(parentId, () => []).add(account);
+    }
+  }
+  return map;
 });
 
 /// Stream semua transaksi, terbaru lebih dulu.

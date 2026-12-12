@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../providers/investment_providers.dart';
 import '../../widgets/holding_summary_card.dart';
+import '../transactions/transfer_sheet.dart';
 import 'add_holding_sheet.dart';
 import 'holding_detail_screen.dart';
-import 'investment_transfer_sheet.dart';
 
 /// Layar detail satu akun investasi: saldo kas, info rekening (dengan
 /// tombol salin), dan daftar seluruh holding (saham, emas, obligasi,
@@ -57,40 +58,17 @@ class InvestmentAccountDetailScreen extends ConsumerWidget {
                           ),
                     ),
                     const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: const BorderSide(color: Colors.white70),
-                            ),
-                            onPressed: () => showInvestmentTransferSheet(
-                              context,
-                              investmentAccount: account,
-                              direction: TransferDirection.toInvestment,
-                            ),
-                            icon: const Icon(Icons.add, size: 18),
-                            label: const Text('Top-up'),
-                          ),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white70),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: const BorderSide(color: Colors.white70),
-                            ),
-                            onPressed: () => showInvestmentTransferSheet(
-                              context,
-                              investmentAccount: account,
-                              direction: TransferDirection.toWallet,
-                            ),
-                            icon: const Icon(Icons.arrow_outward, size: 18),
-                            label: const Text('Tarik'),
-                          ),
-                        ),
-                      ],
+                        onPressed: () => showTransferSheet(context),
+                        icon: const Icon(Icons.sync_alt, size: 18),
+                        label: const Text('Transfer (Top-up / Tarik / Antar Akun)'),
+                      ),
                     ),
                   ],
                 ),
@@ -132,40 +110,43 @@ class InvestmentAccountDetailScreen extends ConsumerWidget {
             Expanded(
               child: holdingsAsync.when(
                 data: (holdings) {
-                  if (holdings.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.inventory_2_outlined,
-                              size: 48,
-                              color: Theme.of(context).colorScheme.outline,
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'Belum ada aset di akun ini.\nTekan tombol + untuk mencatat pembelian pertama.',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: Theme.of(context).colorScheme.outline,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-
-                  return ListView.separated(
+                  return ListView(
                     padding: const EdgeInsets.all(16),
-                    itemCount: holdings.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final holding = holdings[index];
-                      return _HoldingCardWrapper(holding: holding);
-                    },
+                    children: [
+                      if (holdings.isEmpty)
+                        Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.inventory_2_outlined,
+                                  size: 48,
+                                  color: Theme.of(context).colorScheme.outline,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Belum ada aset di akun ini.\nTekan tombol + untuk mencatat pembelian pertama.',
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                        color: Theme.of(context).colorScheme.outline,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else
+                        ...holdings.map((holding) => Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: _HoldingCardWrapper(holding: holding),
+                            )),
+                      const SizedBox(height: 8),
+                      Text('Riwayat Saldo Kas', style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      _CashFlowHistory(investmentAccountId: account.id),
+                    ],
                   );
                 },
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -215,6 +196,89 @@ class _HoldingCardWrapper extends ConsumerWidget {
           child: Text('Gagal memuat ${holding.assetName}: $e'),
         ),
       ),
+    );
+  }
+}
+
+class _CashFlowHistory extends ConsumerWidget {
+  final String investmentAccountId;
+
+  const _CashFlowHistory({required this.investmentAccountId});
+
+  String _labelFor(InvestmentCashFlow flow) {
+    switch (flow.flowType) {
+      case 'transferIn':
+        return flow.relatedInvestmentAccountId != null
+            ? 'Transfer masuk (antar akun investasi)'
+            : 'Top-up dari dompet';
+      case 'transferOut':
+        return flow.relatedInvestmentAccountId != null
+            ? 'Transfer keluar (antar akun investasi)'
+            : 'Tarik ke dompet';
+      case 'buy':
+        return 'Pembelian aset';
+      case 'sell':
+        return 'Penjualan aset';
+      case 'dividend':
+        return 'Dividen cair';
+      default:
+        return flow.flowType;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cashFlowsAsync = ref.watch(cashFlowsForAccountProvider(investmentAccountId));
+
+    return cashFlowsAsync.when(
+      data: (flows) {
+        if (flows.isEmpty) {
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                'Belum ada pergerakan kas.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
+              ),
+            ),
+          );
+        }
+
+        final isPositive = {'transferIn', 'sell', 'dividend'};
+
+        return Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: flows.map((flow) {
+              final positive = isPositive.contains(flow.flowType);
+              return ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: (positive ? AppColors.income : AppColors.expense)
+                      .withOpacity(0.15),
+                  child: Icon(
+                    positive ? Icons.add : Icons.remove,
+                    color: positive ? AppColors.income : AppColors.expense,
+                    size: 18,
+                  ),
+                ),
+                title: Text(_labelFor(flow)),
+                subtitle: Text(DateFormat('d MMM yyyy', 'id_ID').format(flow.date)),
+                trailing: Text(
+                  '${positive ? '+' : '-'}${CurrencyFormatter.format(flow.amount)}',
+                  style: TextStyle(
+                    color: positive ? AppColors.income : AppColors.expense,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, st) => Text('Gagal memuat riwayat: $e'),
     );
   }
 }

@@ -1,6 +1,19 @@
 import 'package:drift/drift.dart';
 
-/// Tabel akun/dompet pengguna (kas, rekening bank, e-wallet, dll).
+/// Tabel akun/dompet pengguna (kas, rekening bank, e-wallet, dll), dan
+/// juga Kantong (sub-akun di dalam sebuah dompet, mirip fitur "Kantong"
+/// Bank Jago).
+///
+/// Kantong disimpan sebagai baris Accounts biasa dengan [parentAccountId]
+/// terisi -- ia mewarisi semua mekanisme akun biasa (saldo dihitung dari
+/// transaksi, bisa jadi sumber/tujuan transaksi dan transfer, dst) tanpa
+/// perlu tabel atau logic terpisah. Aturan yang dijaga di level
+/// repository/UI (bukan di skema ini): [parentAccountId] hanya boleh
+/// menunjuk ke akun yang BUKAN Kantong (tidak ada Kantong di dalam
+/// Kantong), dan hanya dompet biasa yang boleh punya Kantong (akun
+/// investasi tidak punya konsep ini -- "kantong"-nya akun investasi
+/// adalah saldo kas RDN yang sudah ada, ditampilkan ulang di UI, bukan
+/// baris Accounts baru).
 class Accounts extends Table {
   TextColumn get id => text()();
   TextColumn get name => text().withLength(min: 1, max: 100)();
@@ -16,6 +29,10 @@ class Accounts extends Table {
 
   /// Warna untuk tampilan (disimpan sebagai nilai ARGB integer).
   IntColumn get colorValue => integer().withDefault(const Constant(0xFF2047C9))();
+
+  /// Jika terisi, akun ini adalah Kantong yang menempel ke dompet dengan
+  /// id tersebut. Null berarti ini dompet biasa (bukan Kantong).
+  TextColumn get parentAccountId => text().nullable().references(Accounts, #id)();
 
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
 
@@ -224,8 +241,17 @@ class InvestmentCashFlows extends Table {
   /// ditentukan oleh [flowType] saat dihitung.
   RealColumn get amount => real()();
 
-  /// Diisi untuk transferIn/transferOut: akun dompet biasa yang terlibat.
+  /// Diisi untuk transferIn/transferOut ke/dari dompet biasa: akun dompet
+  /// yang terlibat.
   TextColumn get relatedAccountId => text().nullable().references(Accounts, #id)();
+
+  /// Diisi untuk transferIn/transferOut ke/dari akun investasi LAIN
+  /// (RDN-ke-RDN): akun investasi lawan transfer ini. Baris cash flow
+  /// untuk transfer RDN-ke-RDN selalu dicatat SEPASANG (satu transferOut
+  /// di akun sumber, satu transferIn di akun tujuan), masing-masing
+  /// menunjuk balik ke akun investasi lawannya lewat kolom ini.
+  TextColumn get relatedInvestmentAccountId =>
+      text().nullable().references(InvestmentAccounts, #id)();
 
   /// Diisi untuk buy/sell/dividend: lot atau dividen investasi yang memicu
   /// pergerakan kas ini, supaya bisa ditelusuri baliknya.

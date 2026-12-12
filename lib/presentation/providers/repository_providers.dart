@@ -8,6 +8,7 @@ import '../../data/repositories/holding_repository.dart';
 import '../../data/repositories/investment_account_repository.dart';
 import '../../data/repositories/investment_transfer_service.dart';
 import '../../data/repositories/transaction_repository.dart';
+import '../../data/repositories/universal_transfer_service.dart';
 import 'database_provider.dart';
 
 final accountRepositoryProvider = Provider<AccountRepository>((ref) {
@@ -37,6 +38,14 @@ final investmentTransferServiceProvider = Provider<InvestmentTransferService>((r
     ref.watch(transactionRepositoryProvider),
     ref.watch(investmentAccountRepositoryProvider),
     ref.watch(categoryRepositoryProvider),
+  );
+});
+
+final universalTransferServiceProvider = Provider<UniversalTransferService>((ref) {
+  return UniversalTransferService(
+    ref.watch(transactionRepositoryProvider),
+    ref.watch(investmentTransferServiceProvider),
+    ref.watch(investmentAccountRepositoryProvider),
   );
 });
 

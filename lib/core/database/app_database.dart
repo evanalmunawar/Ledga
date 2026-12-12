@@ -28,7 +28,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -58,6 +58,22 @@ class AppDatabase extends _$AppDatabase {
               await m.createTable(dividends);
             }
             await m.createTable(investmentCashFlows);
+          }
+          if (from < 4) {
+            // Versi 4 menambahkan fitur Kantong (sub-akun di dalam sebuah
+            // dompet, mirip Bank Jago): kolom baru parentAccountId pada
+            // tabel Accounts yang sudah ada. Akun yang sudah ada otomatis
+            // bernilai null (bukan Kantong), tidak ada data yang hilang.
+            await m.addColumn(accounts, accounts.parentAccountId);
+          }
+          if (from < 5) {
+            // Versi 5 menambahkan dukungan transfer antar akun investasi
+            // (RDN-ke-RDN): kolom baru relatedInvestmentAccountId pada
+            // InvestmentCashFlows yang sudah ada.
+            await m.addColumn(
+              investmentCashFlows,
+              investmentCashFlows.relatedInvestmentAccountId,
+            );
           }
         },
       );

@@ -10,19 +10,23 @@ import '../../providers/repository_providers.dart';
 import 'add_account_sheet.dart';
 
 /// Layar daftar dompet/akun (kas, bank, e-wallet) beserta saldonya.
+///
+/// Dompet biasa ditampilkan sebagai kelompok utama; Kantong (sub-dompet,
+/// lihat dokumentasi [Accounts] di skema database) ditampilkan menyatu di
+/// bawah dompet induknya masing-masing, bisa dibuka/tutup per dompet.
 class WalletsScreen extends ConsumerWidget {
   const WalletsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final accountsAsync = ref.watch(accountsStreamProvider);
+    final topLevelAsync = ref.watch(topLevelAccountsStreamProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dompet'),
       ),
       body: SafeArea(
-        child: accountsAsync.when(
+        child: topLevelAsync.when(
           data: (accounts) {
             if (accounts.isEmpty) {
               return Center(
@@ -55,7 +59,7 @@ class WalletsScreen extends ConsumerWidget {
               itemCount: accounts.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
-                return _AccountCard(account: accounts[index]);
+                return _AccountGroup(account: accounts[index]);
               },
             );
           },
@@ -71,26 +75,93 @@ class WalletsScreen extends ConsumerWidget {
   }
 }
 
-class _AccountCard extends ConsumerWidget {
+/// Satu dompet beserta Kantong-kantongnya (jika ada), bisa dibuka/tutup.
+class _AccountGroup extends ConsumerStatefulWidget {
   final Account account;
 
-  const _AccountCard({required this.account});
+  const _AccountGroup({required this.account});
+
+  @override
+  ConsumerState<_AccountGroup> createState() => _AccountGroupState();
+}
+
+class _AccountGroupState extends ConsumerState<_AccountGroup> {
+  bool _expanded = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final pocketsByParent = ref.watch(pocketsByParentProvider);
+    final pockets = pocketsByParent[widget.account.id] ?? [];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _AccountCard(
+          account: widget.account,
+          pocketCount: pockets.length,
+          isExpanded: _expanded,
+          onToggleExpand: pockets.isNotEmpty
+              ? () => setState(() => _expanded = !_expanded)
+              : null,
+          onAddPocket: () => showAddAccountSheet(
+            context,
+            forcedParentAccountId: widget.account.id,
+          ),
+        ),
+        if (pockets.isNotEmpty && _expanded)
+          Padding(
+            padding: const EdgeInsets.only(left: 24, top: 8),
+            child: Column(
+              children: pockets
+                  .map((pocket) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _AccountCard(account: pocket, isPocket: true),
+                      ))
+                  .toList(),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _AccountCard extends ConsumerWidget {
+  final Account account;
+  final bool isPocket;
+  final int pocketCount;
+  final bool isExpanded;
+  final VoidCallback? onToggleExpand;
+  final VoidCallback? onAddPocket;
+
+  const _AccountCard({
+    required this.account,
+    this.isPocket = false,
+    this.pocketCount = 0,
+    this.isExpanded = false,
+    this.onToggleExpand,
+    this.onAddPocket,
+  });
 
   Future<void> _confirmAndDelete(BuildContext context, WidgetRef ref) async {
     final repo = ref.read(accountRepositoryProvider);
     final usageCount = await repo.countRelatedTransactions(account.id);
+    final pocketCount = isPocket ? 0 : await repo.countPockets(account.id);
 
     if (!context.mounted) return;
 
-    final message = usageCount > 0
-        ? 'Akun "${account.name}" memiliki $usageCount transaksi. '
-            'Semua transaksi tersebut akan ikut terhapus permanen.'
+    final parts = <String>[];
+    if (usageCount > 0) parts.add('$usageCount transaksi');
+    if (pocketCount > 0) parts.add('$pocketCount Kantong di dalamnya');
+
+    final message = parts.isNotEmpty
+        ? 'Akun "${account.name}" memiliki ${parts.join(' dan ')}. '
+            'Semuanya akan ikut terhapus permanen.'
         : 'Hapus akun "${account.name}"? Tindakan ini tidak bisa dibatalkan.';
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus akun?'),
+        title: Text(isPocket ? 'Hapus Kantong?' : 'Hapus akun?'),
         content: Text(message),
         actions: [
           TextButton(
@@ -106,6 +177,8 @@ class _AccountCard extends ConsumerWidget {
     );
 
     if (confirmed == true) {
+      // deleteAccountPermanently sudah menangani penghapusan seluruh
+      // Kantong di dalamnya (jika ada) dalam satu transaksi atomic.
       await repo.deleteAccountPermanently(account.id);
     }
   }
@@ -118,28 +191,58 @@ class _AccountCard extends ConsumerWidget {
     final balance = balances[account.id] ?? account.initialBalance;
 
     return Card(
+      color: isPocket ? Theme.of(context).colorScheme.surfaceContainerHighest : null,
       child: ListTile(
         contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         leading: CircleAvatar(
-          backgroundColor: AppColors.primary.withOpacity(0.15),
+          radius: isPocket ? 16 : 20,
+          backgroundColor: (isPocket ? AppColors.income : AppColors.primary)
+              .withOpacity(0.15),
           child: Icon(
-            AccountTypeHelper.iconFor(account.type),
-            color: AppColors.primary,
+            isPocket ? Icons.savings_outlined : AccountTypeHelper.iconFor(account.type),
+            color: isPocket ? AppColors.income : AppColors.primary,
+            size: isPocket ? 16 : 24,
           ),
         ),
-        title: Text(
-          account.name,
-          style: const TextStyle(fontWeight: FontWeight.w600),
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                account.name,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: isPocket ? 14 : null,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (!isPocket && pocketCount > 0) ...[
+              const SizedBox(width: 6),
+              Icon(
+                isExpanded ? Icons.expand_less : Icons.expand_more,
+                size: 18,
+                color: Theme.of(context).colorScheme.outline,
+              ),
+            ],
+          ],
         ),
-        subtitle: Text(AccountTypeHelper.labelFor(account.type)),
+        subtitle: Text(
+          isPocket
+              ? 'Kantong'
+              : (pocketCount > 0
+                  ? '${AccountTypeHelper.labelFor(account.type)} • $pocketCount Kantong'
+                  : AccountTypeHelper.labelFor(account.type)),
+        ),
+        onTap: onToggleExpand,
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               CurrencyFormatter.format(balance, currencyCode: account.currency),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: isPocket ? 14 : 16,
+              ),
             ),
             PopupMenuButton<String>(
               onSelected: (value) {
@@ -147,9 +250,13 @@ class _AccountCard extends ConsumerWidget {
                   showAddAccountSheet(context, existing: account);
                 } else if (value == 'delete') {
                   _confirmAndDelete(context, ref);
+                } else if (value == 'add_pocket') {
+                  onAddPocket?.call();
                 }
               },
               itemBuilder: (context) => [
+                if (!isPocket && onAddPocket != null)
+                  const PopupMenuItem(value: 'add_pocket', child: Text('Tambah Kantong')),
                 const PopupMenuItem(value: 'edit', child: Text('Edit')),
                 const PopupMenuItem(value: 'delete', child: Text('Hapus')),
               ],

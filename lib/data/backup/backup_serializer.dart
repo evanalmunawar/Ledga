@@ -130,6 +130,7 @@ class BackupSerializer {
         'currency': a.currency,
         'initialBalance': a.initialBalance,
         'colorValue': a.colorValue,
+        'parentAccountId': a.parentAccountId,
         'isArchived': a.isArchived,
         'createdAt': a.createdAt.toIso8601String(),
       };
@@ -141,6 +142,11 @@ class BackupSerializer {
         currency: drift.Value(j['currency'] as String),
         initialBalance: drift.Value((j['initialBalance'] as num).toDouble()),
         colorValue: drift.Value(j['colorValue'] as int),
+        // parentAccountId ditambahkan di versi backup yang lebih baru
+        // (fitur Kantong). Backup lama tidak punya field ini sama
+        // sekali -- diperlakukan sebagai null (dompet biasa), bukan error,
+        // supaya backup lama tetap bisa diimpor dengan aman.
+        parentAccountId: drift.Value(j['parentAccountId'] as String?),
         isArchived: drift.Value(j['isArchived'] as bool),
         createdAt: drift.Value(DateTime.parse(j['createdAt'] as String)),
       );
@@ -321,6 +327,7 @@ class BackupSerializer {
         'flowType': c.flowType,
         'amount': c.amount,
         'relatedAccountId': c.relatedAccountId,
+        'relatedInvestmentAccountId': c.relatedInvestmentAccountId,
         'relatedLotId': c.relatedLotId,
         'relatedDividendId': c.relatedDividendId,
         'date': c.date.toIso8601String(),
@@ -335,6 +342,11 @@ class BackupSerializer {
         flowType: j['flowType'] as String,
         amount: (j['amount'] as num).toDouble(),
         relatedAccountId: drift.Value(j['relatedAccountId'] as String?),
+        // relatedInvestmentAccountId ditambahkan di versi backup yang
+        // lebih baru (fitur transfer antar akun investasi). Backup lama
+        // tidak punya field ini -- diperlakukan sebagai null, aman untuk
+        // backward compatibility.
+        relatedInvestmentAccountId: drift.Value(j['relatedInvestmentAccountId'] as String?),
         relatedLotId: drift.Value(j['relatedLotId'] as String?),
         relatedDividendId: drift.Value(j['relatedDividendId'] as String?),
         date: drift.Value(DateTime.parse(j['date'] as String)),

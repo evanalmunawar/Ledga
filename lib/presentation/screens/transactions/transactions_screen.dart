@@ -8,6 +8,7 @@ import '../../providers/repository_providers.dart';
 import '../../widgets/period_filter_bar.dart';
 import '../../widgets/transaction_list_item.dart';
 import 'add_transaction_sheet.dart';
+import 'transfer_sheet.dart';
 
 /// Layar daftar seluruh transaksi (pemasukan, pengeluaran, transfer),
 /// dengan filter periode (hari/minggu/bulan/tahun/semua).
@@ -127,8 +128,48 @@ class TransactionsScreen extends ConsumerWidget {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => showAddTransactionSheet(context),
+        onPressed: () => _showQuickAddMenu(context),
         child: const Icon(Icons.add),
+      ),
+    );
+  }
+
+  void _showQuickAddMenu(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        margin: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.swap_horiz),
+                title: const Text('Tambah Transaksi'),
+                subtitle: const Text('Pengeluaran atau pemasukan'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  showAddTransactionSheet(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.sync_alt),
+                title: const Text('Transfer'),
+                subtitle: const Text('Antar dompet, Kantong, atau akun investasi'),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  showTransferSheet(context);
+                },
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -107,6 +107,46 @@ class InvestmentAccountRepository {
         );
   }
 
+  /// Mencatat transfer dana antara DUA akun investasi (RDN-ke-RDN): kas
+  /// akun [fromInvestmentAccountId] berkurang, kas akun
+  /// [toInvestmentAccountId] bertambah. Dicatat sebagai sepasang baris
+  /// cash flow (transferOut di sumber, transferIn di tujuan) dalam satu
+  /// transaksi atomic, masing-masing saling menunjuk lewat
+  /// relatedInvestmentAccountId supaya bisa ditelusuri baliknya.
+  Future<void> transferBetweenInvestmentAccounts({
+    required String fromInvestmentAccountId,
+    required String toInvestmentAccountId,
+    required double amount,
+    DateTime? date,
+    String note = '',
+  }) async {
+    final effectiveDate = date ?? DateTime.now();
+    await _db.transaction(() async {
+      await _db.into(_db.investmentCashFlows).insert(
+            InvestmentCashFlowsCompanion.insert(
+              id: _uuid.v4(),
+              investmentAccountId: fromInvestmentAccountId,
+              flowType: 'transferOut',
+              amount: amount,
+              relatedInvestmentAccountId: Value(toInvestmentAccountId),
+              date: Value(effectiveDate),
+              note: Value(note),
+            ),
+          );
+      await _db.into(_db.investmentCashFlows).insert(
+            InvestmentCashFlowsCompanion.insert(
+              id: _uuid.v4(),
+              investmentAccountId: toInvestmentAccountId,
+              flowType: 'transferIn',
+              amount: amount,
+              relatedInvestmentAccountId: Value(fromInvestmentAccountId),
+              date: Value(effectiveDate),
+              note: Value(note),
+            ),
+          );
+    });
+  }
+
   Future<void> deleteCashFlow(String cashFlowId) {
     return (_db.delete(_db.investmentCashFlows)..where((cf) => cf.id.equals(cashFlowId)))
         .go();
