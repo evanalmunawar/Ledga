@@ -5,15 +5,16 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/account_type_helper.dart';
-import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 
-/// Menampilkan bottom sheet untuk menambah akun/dompet baru, atau mengedit
-/// akun yang sudah ada jika [existing] diisi.
+/// Menampilkan bottom sheet untuk menambah dompet/Kantong baru, atau
+/// mengedit akun yang sudah ada jika [existing] diisi.
 ///
 /// [forcedParentAccountId] dipakai saat tombol tambah Kantong ditekan dari
-/// dalam dompet tertentu: dompet induknya sudah pasti, jadi pemilihan
-/// "jadikan Kantong dari dompet mana" di form disembunyikan.
+/// dalam dompet tertentu yang sudah memakai sistem Kantong: dompet
+/// induknya sudah pasti, form langsung ke Kantong baru tanpa menanyakan
+/// "Pakai Kantong?" lagi (pertanyaan itu hanya relevan saat membuat
+/// DOMPET baru, bukan saat menambah Kantong ke dompet yang sudah ada).
 Future<void> showAddAccountSheet(
   BuildContext context, {
   Account? existing,
@@ -47,17 +48,13 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
 
   late String _selectedType;
   late String _selectedCurrency;
-  String? _selectedParentAccountId;
+  bool _usesPockets = false;
   bool _isSaving = false;
 
   bool get _isEditing => widget.existing != null;
-
-  /// Kantong tidak bisa diubah jadi dompet biasa atau sebaliknya saat
-  /// edit -- parentAccountId hanya ditentukan sekali saat akun dibuat,
-  /// supaya tidak ada histori transaksi yang jadi rancu induknya berubah.
-  bool get _isCreatingPocket =>
-      !_isEditing &&
-      (widget.forcedParentAccountId != null || _selectedParentAccountId != null);
+  bool get _isAddingPocketToExisting => widget.forcedParentAccountId != null;
+  bool get _isEditingMainPocket => _isEditing && widget.existing!.isMainPocket;
+  bool get _isEditingPocket => _isEditing && widget.existing!.parentAccountId != null;
 
   @override
   void initState() {
@@ -73,7 +70,7 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
     );
     _selectedType = existing?.type ?? 'cash';
     _selectedCurrency = existing?.currency ?? AppConstants.currencyIdr;
-    _selectedParentAccountId = existing?.parentAccountId ?? widget.forcedParentAccountId;
+    _usesPockets = existing?.usesPockets ?? false;
   }
 
   String _formatPlain(double value) {
@@ -103,22 +100,38 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
     final repo = ref.read(accountRepositoryProvider);
 
     if (_isEditing) {
+      // usesPockets, parentAccountId, dan isMainPocket SENGAJA tidak
+      // disentuh di sini -- field itu permanen sejak akun dibuat (lihat
+      // dokumentasi di tabel Accounts), hanya atribut tampilan/nilai yang
+      // boleh diedit.
       await repo.updateAccount(
         widget.existing!.copyWith(
           name: _nameController.text.trim(),
           type: _selectedType,
           currency: _selectedCurrency,
-          initialBalance: balance,
+          // Dompet yang memakai sistem Kantong selalu bersaldo nol --
+          // kolom saldo awal disembunyikan untuknya di form (lihat di
+          // bawah), jadi balance di sini tidak relevan untuknya.
+          initialBalance: widget.existing!.usesPockets ? 0 : balance,
         ),
       );
+    } else if (_isAddingPocketToExisting) {
+      await repo.addPocket(
+        name: _nameController.text.trim(),
+        parentAccountId: widget.forcedParentAccountId!,
+        type: _selectedType,
+        currency: _selectedCurrency,
+        initialBalance: balance,
+        colorValue: AppColors.primary.value,
+      );
     } else {
-      await repo.addAccount(
+      await repo.addWallet(
         name: _nameController.text.trim(),
         type: _selectedType,
         currency: _selectedCurrency,
         initialBalance: balance,
         colorValue: AppColors.primary.value,
-        parentAccountId: widget.forcedParentAccountId ?? _selectedParentAccountId,
+        usesPockets: _usesPockets,
       );
     }
 
@@ -127,11 +140,22 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
     }
   }
 
+  String get _title {
+    if (_isEditingMainPocket) return 'Edit Kantong Utama';
+    if (_isEditingPocket) return 'Edit Kantong';
+    if (_isEditing) return 'Edit Dompet';
+    if (_isAddingPocketToExisting) return 'Tambah Kantong';
+    return 'Tambah Dompet';
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Dompet yang boleh jadi induk Kantong: hanya dompet biasa (bukan
-    // Kantong lain), sesuai aturan "tidak ada Kantong di dalam Kantong".
-    final topLevelAccounts = ref.watch(topLevelAccountsStreamProvider).value ?? [];
+    // Kolom saldo awal disembunyikan untuk dompet yang memakai sistem
+    // Kantong -- dompet semacam itu selalu bersaldo nol, saldo
+    // sesungguhnya ada di Kantong-kantongnya.
+    final hideBalanceField = _isAddingPocketToExisting
+        ? false
+        : (_usesPockets && !_isEditingPocket);
 
     return Padding(
       padding: EdgeInsets.only(
@@ -162,19 +186,21 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  _isEditing
-                      ? (widget.existing!.parentAccountId != null
-                          ? 'Edit Kantong'
-                          : 'Edit Dompet / Akun')
-                      : (_isCreatingPocket ? 'Tambah Kantong' : 'Tambah Dompet / Akun'),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                if (_isCreatingPocket) ...[
+                Text(_title, style: Theme.of(context).textTheme.titleLarge),
+                if (_isEditingMainPocket) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Kantong Utama tidak bisa dihapus, tapi namanya boleh diganti.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
+                  ),
+                ],
+                if (_isAddingPocketToExisting) ...[
                   const SizedBox(height: 4),
                   Text(
                     'Kantong adalah sub-dompet dengan saldo dan riwayat '
-                    'transaksi sendiri, menempel ke satu dompet induk.',
+                    'transaksi sendiri.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.outline,
                         ),
@@ -184,8 +210,10 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
                 TextFormField(
                   controller: _nameController,
                   decoration: InputDecoration(
-                    labelText: _isCreatingPocket ? 'Nama Kantong' : 'Nama akun',
-                    hintText: _isCreatingPocket
+                    labelText: (_isAddingPocketToExisting || _isEditingPocket)
+                        ? 'Nama Kantong'
+                        : 'Nama dompet',
+                    hintText: (_isAddingPocketToExisting || _isEditingPocket)
                         ? 'Mis. Kantong Liburan, Kantong Darurat'
                         : 'Mis. Dompet Tunai, BCA, GoPay',
                     border: const OutlineInputBorder(),
@@ -198,36 +226,44 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
                   },
                 ),
 
-                // Pemilihan dompet induk hanya ditampilkan saat membuat
-                // akun baru (bukan edit) DAN tidak sedang dipaksa dari
-                // tombol tambah Kantong di dalam dompet tertentu (yang
-                // induknya sudah pasti).
-                if (!_isEditing && widget.forcedParentAccountId == null) ...[
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String?>(
-                    value: _selectedParentAccountId,
-                    decoration: const InputDecoration(
-                      labelText: 'Jadikan Kantong dari dompet (opsional)',
-                      border: OutlineInputBorder(),
-                      helperText: 'Kosongkan untuk membuat dompet baru yang berdiri sendiri',
-                      helperMaxLines: 2,
-                    ),
-                    items: [
-                      const DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text('Tidak -- dompet baru'),
-                      ),
-                      ...topLevelAccounts.map(
-                        (acc) => DropdownMenuItem<String?>(
-                          value: acc.id,
-                          child: Text(acc.name),
+                // Pertanyaan "Pakai Kantong?" HANYA muncul saat membuat
+                // DOMPET baru (bukan edit, bukan sedang menambah Kantong
+                // ke dompet yang sudah ada) -- pilihan ini permanen sejak
+                // dompet dibuat.
+                if (!_isEditing && !_isAddingPocketToExisting) ...[
+                  const SizedBox(height: 20),
+                  Text('Pakai Kantong?', style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Kantong cocok untuk bank yang punya beberapa "pos" '
+                    'saldo terpisah di dalam satu rekening (mis. Bank '
+                    'Jago). Pilihan ini tidak bisa diubah lagi setelah '
+                    'dompet dibuat.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.outline,
                         ),
-                      ),
+                  ),
+                  const SizedBox(height: 8),
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('Tanpa Kantong')),
+                      ButtonSegment(value: true, label: Text('Pakai Kantong')),
                     ],
-                    onChanged: (value) {
-                      setState(() => _selectedParentAccountId = value);
+                    selected: {_usesPockets},
+                    onSelectionChanged: (selection) {
+                      setState(() => _usesPockets = selection.first);
                     },
                   ),
+                  if (_usesPockets) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Kantong Utama akan dibuat otomatis sebagai pos '
+                      'default (bisa diganti nama nanti).',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.primary,
+                          ),
+                    ),
+                  ],
                 ],
 
                 const SizedBox(height: 16),
@@ -255,41 +291,59 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
                   }).toList(),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: TextFormField(
-                        controller: _balanceController,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(
-                          labelText: 'Saldo awal',
-                          hintText: '0',
-                          border: OutlineInputBorder(),
+
+                if (!hideBalanceField)
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: TextFormField(
+                          controller: _balanceController,
+                          keyboardType:
+                              const TextInputType.numberWithOptions(decimal: true),
+                          decoration: const InputDecoration(
+                            labelText: 'Saldo awal',
+                            hintText: '0',
+                            border: OutlineInputBorder(),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        value: _selectedCurrency,
-                        decoration: const InputDecoration(
-                          labelText: 'Mata uang',
-                          border: OutlineInputBorder(),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: _selectedCurrency,
+                          decoration: const InputDecoration(
+                            labelText: 'Mata uang',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: AppConstants.supportedCurrencies
+                              .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() => _selectedCurrency = value);
+                            }
+                          },
                         ),
-                        items: AppConstants.supportedCurrencies
-                            .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                            .toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() => _selectedCurrency = value);
-                          }
-                        },
                       ),
+                    ],
+                  )
+                else
+                  DropdownButtonFormField<String>(
+                    value: _selectedCurrency,
+                    decoration: const InputDecoration(
+                      labelText: 'Mata uang',
+                      border: OutlineInputBorder(),
                     ),
-                  ],
-                ),
+                    items: AppConstants.supportedCurrencies
+                        .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => _selectedCurrency = value);
+                      }
+                    },
+                  ),
                 const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,

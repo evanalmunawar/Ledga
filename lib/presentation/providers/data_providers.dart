@@ -34,6 +34,17 @@ final pocketsByParentProvider = Provider<Map<String, List<Account>>>((ref) {
   return map;
 });
 
+/// Akun yang BOLEH dipakai sebagai sumber/tujuan transaksi atau transfer:
+/// dompet biasa (usesPockets false) dan seluruh Kantong, TAPI BUKAN
+/// dompet yang usesPockets true -- dompet semacam itu hanya wadah
+/// pengelompokan, saldonya selalu nol dan tidak pernah dipakai langsung
+/// (lihat dokumentasi [Accounts]). Dipakai di form tambah transaksi dan
+/// form transfer sebagai daftar pilihan akun.
+final transactableAccountsProvider = Provider<List<Account>>((ref) {
+  final accounts = ref.watch(accountsStreamProvider).value ?? [];
+  return accounts.where((a) => !a.usesPockets).toList();
+});
+
 /// Stream semua transaksi, terbaru lebih dulu.
 final transactionsStreamProvider = StreamProvider<List<LedgerEntry>>((ref) {
   return ref.watch(transactionRepositoryProvider).watchAllTransactions();

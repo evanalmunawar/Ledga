@@ -28,7 +28,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -74,6 +74,16 @@ class AppDatabase extends _$AppDatabase {
               investmentCashFlows,
               investmentCashFlows.relatedInvestmentAccountId,
             );
+          }
+          if (from < 6) {
+            // Versi 6 menambahkan pilihan "Pakai Kantong?" saat dompet
+            // dibuat: kolom baru usesPockets (default false, mode lama
+            // tetap berjalan seperti sebelumnya) dan isMainPocket pada
+            // Accounts yang sudah ada. Dompet lama semuanya usesPockets
+            // false secara default -- tidak ada migrasi data Kantong
+            // otomatis untuk dompet yang sudah ada.
+            await m.addColumn(accounts, accounts.usesPockets);
+            await m.addColumn(accounts, accounts.isMainPocket);
           }
         },
       );

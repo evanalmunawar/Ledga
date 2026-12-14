@@ -5,6 +5,15 @@ import '../../core/database/app_database.dart';
 
 const _uuid = Uuid();
 
+/// Dilempar saat ada upaya menghapus Kantong Utama sebuah dompet, yang
+/// tidak diperbolehkan (lihat dokumentasi [Accounts] dan
+/// [AccountRepository.deleteAccountPermanently]).
+class MainPocketCannotBeDeletedException implements Exception {
+  @override
+  String toString() =>
+      'Kantong Utama tidak bisa dihapus, hanya bisa diganti nama.';
+}
+
 /// Lapisan akses data untuk akun/dompet (kas, bank, e-wallet).
 class AccountRepository {
   final AppDatabase _db;
@@ -47,19 +56,65 @@ class AccountRepository {
         .get();
   }
 
-  /// Menambah akun baru: dompet biasa jika [parentAccountId] null, atau
-  /// Kantong yang menempel ke dompet [parentAccountId] jika diisi.
+  /// Membuat dompet baru (BUKAN Kantong -- gunakan [addPocket] untuk itu).
   ///
-  /// Pemanggil (UI) bertanggung jawab memastikan [parentAccountId] yang
-  /// diberikan menunjuk ke dompet biasa (bukan Kantong lain) -- lihat
-  /// dokumentasi di [Accounts] soal aturan ini.
-  Future<void> addAccount({
+  /// Jika [usesPockets] true, dompet ini tidak akan pernah menyimpan
+  /// saldo/transaksi langsung pada dirinya sendiri (lihat dokumentasi di
+  /// [Accounts]) -- sebagai gantinya, satu Kantong Utama otomatis dibuat
+  /// di dalamnya dalam transaksi yang sama, memakai [initialBalance] yang
+  /// diberikan (dompet itu sendiri selalu dibuat dengan saldo awal nol).
+  /// [usesPockets] tidak bisa diubah lagi setelah dompet ini dibuat.
+  Future<void> addWallet({
     required String name,
     required String type,
     required String currency,
     required double initialBalance,
     required int colorValue,
-    String? parentAccountId,
+    required bool usesPockets,
+  }) async {
+    final walletId = _uuid.v4();
+    await _db.transaction(() async {
+      await _db.into(_db.accounts).insert(
+            AccountsCompanion.insert(
+              id: walletId,
+              name: name,
+              type: type,
+              currency: Value(currency),
+              // Dompet berkantong selalu bersaldo nol -- saldo sungguhan
+              // ada di Kantong Utama yang dibuat di bawah.
+              initialBalance: Value(usesPockets ? 0 : initialBalance),
+              colorValue: Value(colorValue),
+              usesPockets: Value(usesPockets),
+            ),
+          );
+
+      if (usesPockets) {
+        await _db.into(_db.accounts).insert(
+              AccountsCompanion.insert(
+                id: _uuid.v4(),
+                name: 'Kantong Utama',
+                type: type,
+                currency: Value(currency),
+                initialBalance: Value(initialBalance),
+                colorValue: Value(colorValue),
+                parentAccountId: Value(walletId),
+                isMainPocket: const Value(true),
+              ),
+            );
+      }
+    });
+  }
+
+  /// Menambah Kantong baru yang menempel ke dompet [parentAccountId].
+  /// [parentAccountId] harus menunjuk ke dompet dengan usesPockets true
+  /// (pemanggil/UI bertanggung jawab memvalidasi ini sebelum memanggil).
+  Future<void> addPocket({
+    required String name,
+    required String parentAccountId,
+    required String type,
+    required String currency,
+    required double initialBalance,
+    required int colorValue,
   }) {
     return _db.into(_db.accounts).insert(
           AccountsCompanion.insert(
@@ -114,7 +169,20 @@ class AccountRepository {
   ///
   /// Operasi ini tidak bisa dibatalkan, jadi UI wajib meminta konfirmasi
   /// dari pengguna sebelum memanggil method ini.
+  ///
+  /// Melempar [MainPocketCannotBeDeletedException] jika [accountId]
+  /// menunjuk ke Kantong Utama sebuah dompet -- Kantong Utama hanya boleh
+  /// diganti nama, tidak pernah dihapus (lihat dokumentasi [Accounts]).
+  /// Menghapus dompet induknya sendiri (yang otomatis ikut menghapus
+  /// Kantong Utama di dalamnya) tetap diperbolehkan.
   Future<void> deleteAccountPermanently(String accountId) async {
+    final target =
+        await (_db.select(_db.accounts)..where((a) => a.id.equals(accountId)))
+            .getSingleOrNull();
+    if (target != null && target.isMainPocket) {
+      throw MainPocketCannotBeDeletedException();
+    }
+
     await _db.transaction(() async {
       final pockets = await (_db.select(_db.accounts)
             ..where((a) => a.parentAccountId.equals(accountId)))

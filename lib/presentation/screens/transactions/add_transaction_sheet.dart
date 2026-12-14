@@ -98,10 +98,19 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final accountsAsync = ref.watch(accountsStreamProvider);
+    // Hanya akun yang BOLEH dipakai transaksi langsung: dompet biasa dan
+    // Kantong, TAPI BUKAN dompet yang memakai sistem Kantong (saldonya
+    // selalu nol, tidak pernah jadi sumber/tujuan transaksi langsung --
+    // lihat dokumentasi di tabel Accounts).
+    final transactableAccounts = ref.watch(transactableAccountsProvider);
+    final allAccounts = ref.watch(accountsStreamProvider).value ?? [];
     final categoriesAsync = ref.watch(
       _type == 'expense' ? expenseCategoriesProvider : incomeCategoriesProvider,
     );
+
+    if (transactableAccounts.isNotEmpty) {
+      _selectedAccountId ??= transactableAccounts.first.id;
+    }
 
     return Padding(
       padding: EdgeInsets.only(
@@ -183,35 +192,42 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
 
                 Text('Akun', style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: 8),
-                accountsAsync.when(
-                  data: (accounts) {
-                    if (accounts.isEmpty) {
-                      return Text(
-                        'Belum ada akun. Tambahkan akun terlebih dahulu di tab Dompet.',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
+                if (transactableAccounts.isEmpty)
+                  Text(
+                    'Belum ada akun. Tambahkan akun terlebih dahulu di tab Dompet.',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  )
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: transactableAccounts.map((account) {
+                      final isSelected = _selectedAccountId == account.id;
+                      // Kantong ditampilkan dengan nama dompet induknya
+                      // supaya tidak membingungkan kalau ada beberapa
+                      // Kantong bernama mirip di dompet berbeda (mis. dua
+                      // "Kantong Utama" di dua dompet yang berbeda).
+                      final parentId = account.parentAccountId;
+                      final label = parentId != null
+                          ? '${account.name} • ${allAccounts.firstWhere(
+                                (a) => a.id == parentId,
+                                orElse: () => account,
+                              ).name}'
+                          : account.name;
+                      return ChoiceChip(
+                        avatar: parentId != null
+                            ? const Icon(Icons.savings_outlined, size: 16)
+                            : null,
+                        label: Text(label),
+                        selected: isSelected,
+                        onSelected: (_) {
+                          setState(() => _selectedAccountId = account.id);
+                        },
                       );
-                    }
-                    _selectedAccountId ??= accounts.first.id;
-                    return Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: accounts.map((account) {
-                        final isSelected = _selectedAccountId == account.id;
-                        return ChoiceChip(
-                          label: Text(account.name),
-                          selected: isSelected,
-                          onSelected: (_) {
-                            setState(() => _selectedAccountId = account.id);
-                          },
-                        );
-                      }).toList(),
-                    );
-                  },
-                  loading: () => const LinearProgressIndicator(),
-                  error: (e, st) => Text('Gagal memuat akun: $e'),
-                ),
+                    }).toList(),
+                  ),
                 const SizedBox(height: 16),
 
                 Text('Kategori', style: Theme.of(context).textTheme.labelLarge),

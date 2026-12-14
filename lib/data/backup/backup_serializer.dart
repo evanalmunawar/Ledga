@@ -131,6 +131,8 @@ class BackupSerializer {
         'initialBalance': a.initialBalance,
         'colorValue': a.colorValue,
         'parentAccountId': a.parentAccountId,
+        'usesPockets': a.usesPockets,
+        'isMainPocket': a.isMainPocket,
         'isArchived': a.isArchived,
         'createdAt': a.createdAt.toIso8601String(),
       };
@@ -142,11 +144,14 @@ class BackupSerializer {
         currency: drift.Value(j['currency'] as String),
         initialBalance: drift.Value((j['initialBalance'] as num).toDouble()),
         colorValue: drift.Value(j['colorValue'] as int),
-        // parentAccountId ditambahkan di versi backup yang lebih baru
-        // (fitur Kantong). Backup lama tidak punya field ini sama
-        // sekali -- diperlakukan sebagai null (dompet biasa), bukan error,
-        // supaya backup lama tetap bisa diimpor dengan aman.
+        // parentAccountId, usesPockets, dan isMainPocket ditambahkan di
+        // versi backup yang lebih baru (fitur Kantong). Backup lama tidak
+        // punya field ini sama sekali -- diperlakukan sebagai null/false
+        // (dompet biasa tanpa Kantong), bukan error, supaya backup lama
+        // tetap bisa diimpor dengan aman.
         parentAccountId: drift.Value(j['parentAccountId'] as String?),
+        usesPockets: drift.Value(j['usesPockets'] as bool? ?? false),
+        isMainPocket: drift.Value(j['isMainPocket'] as bool? ?? false),
         isArchived: drift.Value(j['isArchived'] as bool),
         createdAt: drift.Value(DateTime.parse(j['createdAt'] as String)),
       );

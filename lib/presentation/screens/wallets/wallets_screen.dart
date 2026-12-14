@@ -5,6 +5,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/account_type_helper.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../data/repositories/account_repository.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 import 'add_account_sheet.dart';
@@ -103,10 +104,16 @@ class _AccountGroupState extends ConsumerState<_AccountGroup> {
           onToggleExpand: pockets.isNotEmpty
               ? () => setState(() => _expanded = !_expanded)
               : null,
-          onAddPocket: () => showAddAccountSheet(
-            context,
-            forcedParentAccountId: widget.account.id,
-          ),
+          // Tombol tambah Kantong hanya relevan untuk dompet yang memang
+          // dibuat memakai sistem Kantong -- dompet biasa (usesPockets
+          // false) tidak pernah bisa punya Kantong (pilihan ini permanen
+          // sejak dompet dibuat, lihat dokumentasi tabel Accounts).
+          onAddPocket: widget.account.usesPockets
+              ? () => showAddAccountSheet(
+                    context,
+                    forcedParentAccountId: widget.account.id,
+                  )
+              : null,
         ),
         if (pockets.isNotEmpty && _expanded)
           Padding(
@@ -177,9 +184,15 @@ class _AccountCard extends ConsumerWidget {
     );
 
     if (confirmed == true) {
-      // deleteAccountPermanently sudah menangani penghapusan seluruh
-      // Kantong di dalamnya (jika ada) dalam satu transaksi atomic.
-      await repo.deleteAccountPermanently(account.id);
+      try {
+        // deleteAccountPermanently sudah menangani penghapusan seluruh
+        // Kantong di dalamnya (jika ada) dalam satu transaksi atomic.
+        await repo.deleteAccountPermanently(account.id);
+      } on MainPocketCannotBeDeletedException catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        }
+      }
     }
   }
 
@@ -188,7 +201,20 @@ class _AccountCard extends ConsumerWidget {
     // Diambil dari provider gabungan yang reaktif terhadap transaksi baru,
     // sehingga saldo di kartu ini ikut berubah otomatis tanpa reload.
     final balances = ref.watch(accountBalancesProvider);
-    final balance = balances[account.id] ?? account.initialBalance;
+    final double balance;
+    if (!isPocket && account.usesPockets) {
+      // Dompet yang memakai sistem Kantong selalu bersaldo nol secara
+      // mandiri -- saldo yang ditampilkan di sini adalah TOTAL dari
+      // seluruh Kantong di dalamnya, bukan saldo dompet itu sendiri.
+      final pocketsByParent = ref.watch(pocketsByParentProvider);
+      final pockets = pocketsByParent[account.id] ?? [];
+      balance = pockets.fold<double>(
+        0,
+        (sum, pocket) => sum + (balances[pocket.id] ?? pocket.initialBalance),
+      );
+    } else {
+      balance = balances[account.id] ?? account.initialBalance;
+    }
 
     return Card(
       color: isPocket ? Theme.of(context).colorScheme.surfaceContainerHighest : null,
@@ -258,7 +284,11 @@ class _AccountCard extends ConsumerWidget {
                 if (!isPocket && onAddPocket != null)
                   const PopupMenuItem(value: 'add_pocket', child: Text('Tambah Kantong')),
                 const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                const PopupMenuItem(value: 'delete', child: Text('Hapus')),
+                // Kantong Utama tidak boleh dihapus, hanya boleh diganti
+                // nama -- opsi Hapus disembunyikan untuknya (lihat
+                // dokumentasi Accounts.isMainPocket).
+                if (!account.isMainPocket)
+                  const PopupMenuItem(value: 'delete', child: Text('Hapus')),
               ],
             ),
           ],

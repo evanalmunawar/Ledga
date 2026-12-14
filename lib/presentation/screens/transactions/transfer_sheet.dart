@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/universal_transfer_service.dart';
 import '../../providers/data_providers.dart';
@@ -68,29 +69,37 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
   }
 
   List<_TransferOption> _buildOptions(
-    List<dynamic> topLevelAccounts,
-    Map<String, List<dynamic>> pocketsByParent,
-    List<dynamic> investmentAccounts,
+    List<Account> topLevelAccounts,
+    Map<String, List<Account>> pocketsByParent,
+    List<InvestmentAccount> investmentAccounts,
   ) {
     final options = <_TransferOption>[];
     for (final account in topLevelAccounts) {
-      options.add(_TransferOption(
-        id: account.id as String,
-        label: account.name as String,
-        type: TransferEndpointType.wallet,
-      ));
+      // Dompet yang memakai sistem Kantong (usesPockets true) tidak
+      // pernah ditawarkan sebagai pilihan sendiri -- saldonya selalu nol
+      // dan tidak boleh jadi sumber/tujuan transfer langsung, hanya
+      // Kantong-kantongnya (termasuk Kantong Utama) yang boleh.
+      if (!account.usesPockets) {
+        options.add(_TransferOption(
+          id: account.id,
+          label: account.name,
+          type: TransferEndpointType.wallet,
+        ));
+      }
       final pockets = pocketsByParent[account.id] ?? [];
       for (final pocket in pockets) {
         options.add(_TransferOption(
-          id: pocket.id as String,
-          label: '  ↳ ${pocket.name}',
+          id: pocket.id,
+          label: account.usesPockets
+              ? '${account.name} • ${pocket.name}'
+              : '  ↳ ${pocket.name}',
           type: TransferEndpointType.wallet,
         ));
       }
     }
     for (final invAccount in investmentAccounts) {
       options.add(_TransferOption(
-        id: invAccount.id as String,
+        id: invAccount.id,
         label: '${invAccount.name} (Investasi)',
         type: TransferEndpointType.investment,
       ));

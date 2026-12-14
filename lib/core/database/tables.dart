@@ -7,13 +7,29 @@ import 'package:drift/drift.dart';
 /// Kantong disimpan sebagai baris Accounts biasa dengan [parentAccountId]
 /// terisi -- ia mewarisi semua mekanisme akun biasa (saldo dihitung dari
 /// transaksi, bisa jadi sumber/tujuan transaksi dan transfer, dst) tanpa
-/// perlu tabel atau logic terpisah. Aturan yang dijaga di level
-/// repository/UI (bukan di skema ini): [parentAccountId] hanya boleh
-/// menunjuk ke akun yang BUKAN Kantong (tidak ada Kantong di dalam
-/// Kantong), dan hanya dompet biasa yang boleh punya Kantong (akun
-/// investasi tidak punya konsep ini -- "kantong"-nya akun investasi
-/// adalah saldo kas RDN yang sudah ada, ditampilkan ulang di UI, bukan
-/// baris Accounts baru).
+/// perlu tabel atau logic terpisah.
+///
+/// Sebuah dompet menentukan sekali untuk selamanya saat dibuat (lewat
+/// [usesPockets]) apakah ia akan punya Kantong atau tidak -- pilihan ini
+/// tidak bisa diubah setelah dompet dibuat, supaya tidak ada histori
+/// transaksi yang jadi rancu induknya berubah:
+/// - [usesPockets] false (default, mode lama): dompet biasa, saldo dan
+///   transaksi nempel langsung padanya, TIDAK bisa punya Kantong.
+/// - [usesPockets] true: dompet ini sendiri TIDAK PERNAH jadi tujuan
+///   transaksi atau transfer (saldonya akan selalu nol, tidak dipakai).
+///   Saat dibuat, sistem otomatis membuatkan satu Kantong bernama
+///   "Kantong Utama" ([isMainPocket] true) di dalamnya, yang berperan
+///   sebagai kantong default/pembayaran utama sebelum pengguna membuat
+///   Kantong lain. Kantong Utama boleh diganti nama tapi tidak boleh
+///   dihapus (lihat [isMainPocket]).
+///
+/// Aturan lain yang dijaga di level repository/UI (bukan di skema ini):
+/// [parentAccountId] hanya boleh menunjuk ke dompet dengan usesPockets
+/// true (tidak ada Kantong di dalam Kantong, dan dompet usesPockets false
+/// tidak boleh punya Kantong sama sekali), dan hanya dompet biasa yang
+/// boleh punya Kantong (akun investasi tidak punya konsep ini --
+/// "kantong"-nya akun investasi adalah saldo kas RDN yang sudah ada,
+/// ditampilkan ulang di UI, bukan baris Accounts baru).
 class Accounts extends Table {
   TextColumn get id => text()();
   TextColumn get name => text().withLength(min: 1, max: 100)();
@@ -33,6 +49,16 @@ class Accounts extends Table {
   /// Jika terisi, akun ini adalah Kantong yang menempel ke dompet dengan
   /// id tersebut. Null berarti ini dompet biasa (bukan Kantong).
   TextColumn get parentAccountId => text().nullable().references(Accounts, #id)();
+
+  /// Hanya relevan untuk dompet (parentAccountId null): true jika dompet
+  /// ini memakai sistem Kantong (lihat dokumentasi kelas ini). Ditentukan
+  /// sekali saat dompet dibuat, tidak bisa diubah setelahnya.
+  BoolColumn get usesPockets => boolean().withDefault(const Constant(false))();
+
+  /// Hanya relevan untuk Kantong (parentAccountId terisi): true jika ini
+  /// adalah Kantong Utama yang dibuat otomatis saat dompet induknya
+  /// dibuat. Kantong ini tidak boleh dihapus, hanya boleh diganti nama.
+  BoolColumn get isMainPocket => boolean().withDefault(const Constant(false))();
 
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
 
