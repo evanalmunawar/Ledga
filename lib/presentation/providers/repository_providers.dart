@@ -6,6 +6,7 @@ import '../../data/repositories/budget_repository.dart';
 import '../../data/repositories/category_repository.dart';
 import '../../data/repositories/debt_repository.dart';
 import '../../data/repositories/goal_repository.dart';
+import '../../data/repositories/interest_service.dart';
 import '../../data/repositories/dividend_maturity_checker.dart';
 import '../../data/repositories/holding_repository.dart';
 import '../../data/repositories/investment_account_repository.dart';
@@ -19,6 +20,13 @@ import 'database_provider.dart';
 final transactionDetailRepositoryProvider =
     Provider<TransactionDetailRepository>((ref) {
   return TransactionDetailRepository(ref.watch(databaseProvider));
+});
+
+final interestServiceProvider = Provider<InterestService>((ref) {
+  return InterestService(
+    ref.watch(databaseProvider),
+    ref.watch(transactionRepositoryProvider),
+  );
 });
 
 final goalRepositoryProvider = Provider<GoalRepository>((ref) {

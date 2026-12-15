@@ -5,6 +5,7 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Bunga otomatis pada dompet/Kantong selain kas/tunai: bunga per tahun, cair harian/bulanan/tahunan, pajak bunga opsional; dicatat sebagai pemasukan kategori Bunga, tetap bisa dicatat manual. Skema database naik ke versi 12
 - Target tabungan: progres dari saldo dompet/Kantong yang ditautkan atau dari setoran manual, tenggat opsional dengan perkiraan setoran per bulan; ikut backup. Skema database naik ke versi 11
 - Nama lengkap dan nomor rekening opsional pada dompet dan Kantong (selain kas/tunai), bisa disalin dari layar Dompet; ikut backup. Skema database naik ke versi 10
 - Detail transaksi ala struk: layar rincian (ketuk transaksi) dan detail tambahan opsional saat tambah/edit (judul, subjudul, ID transaksi, dari, sumber dana, acquirer, biaya, merchant, PAN, ID terminal, nomor referensi, field bebas); jam transaksi bisa diatur; pencarian ikut mencakup detail; ikut backup

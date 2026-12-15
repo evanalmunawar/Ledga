@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/account_type_helper.dart';
+import '../../../core/utils/interest_math.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 
@@ -49,6 +50,9 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
   late final TextEditingController _balanceController;
   late final TextEditingController _holderController;
   late final TextEditingController _numberController;
+  late final TextEditingController _rateController;
+  late final TextEditingController _taxController;
+  String _interestFrequency = 'monthly';
 
   late String _selectedType;
   late String _selectedCurrency;
@@ -74,10 +78,17 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
     );
     _holderController = TextEditingController(text: existing?.accountHolderName ?? '');
     _numberController = TextEditingController(text: existing?.accountNumber ?? '');
+    _rateController = TextEditingController(text: _formatOptional(existing?.interestRate));
+    _taxController =
+        TextEditingController(text: _formatOptional(existing?.interestTaxPercent));
+    _interestFrequency = existing?.interestFrequency ?? 'monthly';
     _selectedType = existing?.type ?? 'cash';
     _selectedCurrency = existing?.currency ?? AppConstants.currencyIdr;
     _usesPockets = existing?.usesPockets ?? false;
   }
+
+  String _formatOptional(double? value) =>
+      value == null ? '' : _formatPlain(value);
 
   String _formatPlain(double value) {
     if (value == value.roundToDouble()) {
@@ -92,6 +103,8 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
     _balanceController.dispose();
     _holderController.dispose();
     _numberController.dispose();
+    _rateController.dispose();
+    _taxController.dispose();
     super.dispose();
   }
 
@@ -119,6 +132,27 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
     final String? holderOrNull = holder.isEmpty ? null : holder;
     final String? numberOrNull = number.isEmpty ? null : number;
 
+    // Bunga otomatis: hanya untuk akun yang menyimpan saldo (bukan dompet
+    // induk Kantong) dan bukan kas/tunai. Kosong atau 0 = nonaktif.
+    final isPocketContainer =
+        !_isEditingPocket && !_isAddingPocketToExisting && _usesPockets;
+    final interestAllowed = identityVisible && !isPocketContainer;
+    final parsedRate = interestAllowed
+        ? double.tryParse(_rateController.text.trim().replaceAll(',', '.'))
+        : null;
+    final double? interestRate =
+        (parsedRate != null && parsedRate > 0) ? parsedRate : null;
+    final parsedTax = double.tryParse(_taxController.text.trim().replaceAll(',', '.'));
+    final double? interestTax =
+        (interestRate != null && parsedTax != null && parsedTax > 0)
+            ? parsedTax
+            : null;
+    final String? interestFrequency = interestRate == null ? null : _interestFrequency;
+    // Dihitung mulai hari ini saat bunga pertama kali diaktifkan.
+    final DateTime? interestSettledUntil = interestRate == null
+        ? null
+        : (widget.existing?.interestSettledUntil ?? dateOnly(DateTime.now()));
+
     setState(() => _isSaving = true);
 
     // Kolom dikosongkan dianggap 0, bukan error -- sesuai perilaku
@@ -144,6 +178,10 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
           initialBalance: widget.existing!.usesPockets ? 0 : balance,
           accountHolderName: Value(holderOrNull),
           accountNumber: Value(numberOrNull),
+          interestRate: Value(interestRate),
+          interestFrequency: Value(interestFrequency),
+          interestTaxPercent: Value(interestTax),
+          interestSettledUntil: Value(interestSettledUntil),
         ),
       );
     } else if (_isAddingPocketToExisting) {
@@ -156,6 +194,10 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
         colorValue: AppColors.primary.value,
         accountHolderName: holderOrNull,
         accountNumber: numberOrNull,
+        interestRate: interestRate,
+        interestFrequency: interestFrequency,
+        interestTaxPercent: interestTax,
+        interestSettledUntil: interestSettledUntil,
       );
     } else {
       await repo.addWallet(
@@ -167,6 +209,10 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
         usesPockets: _usesPockets,
         accountHolderName: holderOrNull,
         accountNumber: numberOrNull,
+        interestRate: interestRate,
+        interestFrequency: interestFrequency,
+        interestTaxPercent: interestTax,
+        interestSettledUntil: interestSettledUntil,
       );
     }
 
@@ -191,6 +237,13 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
     final effectiveType =
         _effectiveType(ref.watch(accountsStreamProvider).value ?? []);
     final showIdentity = effectiveType != 'cash';
+    // Dompet induk Kantong tidak menyimpan saldo, jadi tidak berbunga sendiri.
+    final showInterest = showIdentity &&
+        (_isEditingPocket || _isAddingPocketToExisting || !_usesPockets);
+    final rateEntered = (double.tryParse(
+                _rateController.text.trim().replaceAll(',', '.')) ??
+            0) >
+        0;
     final hideBalanceField = _isAddingPocketToExisting
         ? false
         : (_usesPockets && !_isEditingPocket);
@@ -404,6 +457,72 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
                       border: const OutlineInputBorder(),
                     ),
                   ),
+                ],
+                if (showInterest) ...[
+                  const SizedBox(height: 20),
+                  Text('Bunga (opsional)',
+                      style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Jika diisi, bunga dicatat otomatis sebagai pemasukan '
+                    'kategori Bunga. Kosongkan jika kamu mau mencatat bunga '
+                    'manual.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _rateController,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Bunga per tahun',
+                      suffixText: '%',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) return null;
+                      final n = double.tryParse(v.trim().replaceAll(',', '.'));
+                      return n == null || n < 0 || n > 100
+                          ? 'Masukkan angka 0-100'
+                          : null;
+                    },
+                  ),
+                  if (rateEntered) ...[
+                    const SizedBox(height: 12),
+                    Text('Bunga cair', style: Theme.of(context).textTheme.labelMedium),
+                    const SizedBox(height: 8),
+                    SegmentedButton<String>(
+                      segments: [
+                        for (final e in interestFrequencyLabels.entries)
+                          ButtonSegment(value: e.key, label: Text(e.value)),
+                      ],
+                      selected: {_interestFrequency},
+                      onSelectionChanged: (s) =>
+                          setState(() => _interestFrequency = s.first),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _taxController,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(
+                        labelText: 'Pajak bunga (opsional)',
+                        helperText: 'Mis. 20 untuk pajak final bunga bank',
+                        suffixText: '%',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) return null;
+                        final n = double.tryParse(v.trim().replaceAll(',', '.'));
+                        return n == null || n < 0 || n > 100
+                            ? 'Masukkan angka 0-100'
+                            : null;
+                      },
+                    ),
+                  ],
                 ],
                 const SizedBox(height: 24),
                 SizedBox(

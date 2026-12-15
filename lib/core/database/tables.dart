@@ -68,6 +68,21 @@ class Accounts extends Table {
   /// supaya angka 0 di depan tidak hilang.
   TextColumn get accountNumber => text().nullable()();
 
+  /// Bunga per tahun dalam persen (opsional). Hanya untuk akun yang menyimpan
+  /// saldo (bukan dompet induk Kantong) dan bukan kas/tunai. Null = tanpa
+  /// bunga otomatis (bunga tetap bisa dicatat manual sebagai pemasukan).
+  RealColumn get interestRate => real().nullable()();
+
+  /// daily | monthly | yearly. Hanya bermakna jika [interestRate] terisi.
+  TextColumn get interestFrequency => text().nullable()();
+
+  /// Pajak atas bunga dalam persen (opsional), dipotong dari bunga kotor.
+  RealColumn get interestTaxPercent => real().nullable()();
+
+  /// Bunga sampai sebelum tanggal ini sudah dibayarkan; dihitung mulai
+  /// tanggal ini. Null jika bunga otomatis tidak aktif.
+  DateTimeColumn get interestSettledUntil => dateTime().nullable()();
+
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();

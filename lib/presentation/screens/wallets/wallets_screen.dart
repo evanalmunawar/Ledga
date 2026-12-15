@@ -6,6 +6,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/account_type_helper.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/interest_math.dart';
 import '../../../data/repositories/account_repository.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
@@ -224,6 +225,12 @@ class _AccountCard extends ConsumerWidget {
       balance = balances[account.id] ?? account.initialBalance;
     }
 
+    final rate = account.interestRate;
+    final String? interestText = rate == null
+        ? null
+        : 'Bunga ${rate == rate.roundToDouble() ? rate.toStringAsFixed(0) : rate}% per tahun'
+            ' • ${(interestFrequencyLabels[account.interestFrequency] ?? 'Bulanan').toLowerCase()}';
+
     final holder = (account.accountHolderName ?? '').isEmpty
         ? null
         : account.accountHolderName;
@@ -276,6 +283,11 @@ class _AccountCard extends ConsumerWidget {
                       ? '${AccountTypeHelper.labelFor(account.type)} • $pocketCount Kantong'
                       : AccountTypeHelper.labelFor(account.type)),
             ),
+            if (interestText != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(interestText, style: const TextStyle(fontSize: 12)),
+              ),
             if (holder != null || number != null)
               InkWell(
                 onTap: () => number != null

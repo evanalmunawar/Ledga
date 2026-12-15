@@ -73,6 +73,10 @@ class AccountRepository {
     required bool usesPockets,
     String? accountHolderName,
     String? accountNumber,
+    double? interestRate,
+    String? interestFrequency,
+    double? interestTaxPercent,
+    DateTime? interestSettledUntil,
   }) async {
     final walletId = _uuid.v4();
     await _db.transaction(() async {
@@ -89,6 +93,10 @@ class AccountRepository {
               usesPockets: Value(usesPockets),
               accountHolderName: Value(accountHolderName),
               accountNumber: Value(accountNumber),
+              interestRate: Value(interestRate),
+              interestFrequency: Value(interestFrequency),
+              interestTaxPercent: Value(interestTaxPercent),
+              interestSettledUntil: Value(interestSettledUntil),
             ),
           );
 
@@ -121,6 +129,10 @@ class AccountRepository {
     required int colorValue,
     String? accountHolderName,
     String? accountNumber,
+    double? interestRate,
+    String? interestFrequency,
+    double? interestTaxPercent,
+    DateTime? interestSettledUntil,
   }) {
     return _db.into(_db.accounts).insert(
           AccountsCompanion.insert(
@@ -133,6 +145,10 @@ class AccountRepository {
             parentAccountId: Value(parentAccountId),
             accountHolderName: Value(accountHolderName),
             accountNumber: Value(accountNumber),
+            interestRate: Value(interestRate),
+            interestFrequency: Value(interestFrequency),
+            interestTaxPercent: Value(interestTaxPercent),
+            interestSettledUntil: Value(interestSettledUntil),
           ),
         );
   }

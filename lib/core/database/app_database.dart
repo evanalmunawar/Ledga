@@ -35,7 +35,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -115,6 +115,13 @@ class AppDatabase extends _$AppDatabase {
             // Versi 11: target tabungan.
             await m.createTable(savingsGoals);
             await m.createTable(goalContributions);
+          }
+          if (from < 12) {
+            // Versi 12: bunga otomatis pada akun.
+            await m.addColumn(accounts, accounts.interestRate);
+            await m.addColumn(accounts, accounts.interestFrequency);
+            await m.addColumn(accounts, accounts.interestTaxPercent);
+            await m.addColumn(accounts, accounts.interestSettledUntil);
           }
         },
       );
