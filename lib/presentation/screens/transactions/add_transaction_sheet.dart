@@ -217,7 +217,7 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                             a.id == _selectedAccountId && a.currency == 'USD')
                         ? 'US\$ '
                         : 'Rp ',
-                    border: OutlineInputBorder(),
+                    border: const OutlineInputBorder(),
                   ),
                   validator: (value) {
                     final parsed = double.tryParse(

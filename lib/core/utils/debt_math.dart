@@ -62,7 +62,7 @@ class DebtSummary {
         ? calcInstallment(
             principal: principal, method: method, annualRate: rate, tenor: tenor)
         : principal;
-    final total = hasTenor ? installment * tenor! : principal;
+    final total = hasTenor ? installment * tenor : principal;
     return DebtSummary(
       principal: principal,
       totalPayable: total,
