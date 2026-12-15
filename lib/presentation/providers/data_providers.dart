@@ -51,6 +51,16 @@ final transactionsStreamProvider = StreamProvider<List<LedgerEntry>>((ref) {
   return ref.watch(transactionRepositoryProvider).watchAllTransactions();
 });
 
+/// Detail tambahan transaksi (opsional), dipetakan transactionId -> detail.
+final transactionDetailsStreamProvider = StreamProvider<List<TransactionDetail>>((ref) {
+  return ref.watch(transactionDetailRepositoryProvider).watchAll();
+});
+
+final transactionDetailsMapProvider = Provider<Map<String, TransactionDetail>>((ref) {
+  final list = ref.watch(transactionDetailsStreamProvider).value ?? [];
+  return {for (final d in list) d.transactionId: d};
+});
+
 /// Stream kategori pengeluaran.
 final expenseCategoriesProvider = StreamProvider((ref) {
   return ref.watch(categoryRepositoryProvider).watchCategoriesByType('expense');
@@ -198,6 +208,8 @@ final filteredTransactionsProvider = Provider<List<LedgerEntry>>((ref) {
       c.id: c.name.toLowerCase(),
   };
 
+  final details = ref.watch(transactionDetailsMapProvider);
+
   return transactions.where((tx) {
     if (filter.type != PeriodType.all &&
         (tx.date.isBefore(filter.start) ||
@@ -212,8 +224,11 @@ final filteredTransactionsProvider = Provider<List<LedgerEntry>>((ref) {
     }
     if (categoryFilter != null && tx.categoryId != categoryFilter) return false;
     if (query.isNotEmpty) {
+      final d = details[tx.id];
       final haystack = '${tx.note} ${categoryNames[tx.categoryId] ?? ''} '
-              '${accountNames[tx.accountId] ?? ''} ${tx.amount.toStringAsFixed(0)}'
+              '${accountNames[tx.accountId] ?? ''} ${tx.amount.toStringAsFixed(0)} '
+              '${d?.title ?? ''} ${d?.subtitle ?? ''} ${d?.merchant ?? ''} '
+              '${d?.fromName ?? ''} ${d?.externalId ?? ''} ${d?.referenceNumber ?? ''}'
           .toLowerCase();
       if (!haystack.contains(query)) return false;
     }

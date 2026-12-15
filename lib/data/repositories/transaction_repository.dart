@@ -66,7 +66,12 @@ class TransactionRepository {
   }
 
   Future<void> deleteTransaction(String id) {
-    return (_db.delete(_db.transactions)..where((t) => t.id.equals(id))).go();
+    return _db.transaction(() async {
+      await (_db.delete(_db.transactionDetails)
+            ..where((d) => d.transactionId.equals(id)))
+          .go();
+      await (_db.delete(_db.transactions)..where((t) => t.id.equals(id))).go();
+    });
   }
 
   Future<void> updateTransaction(LedgerEntry transaction) {

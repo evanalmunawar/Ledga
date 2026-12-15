@@ -27,12 +27,13 @@ part 'app_database.g.dart';
   Budgets,
   Debts,
   DebtPayments,
+  TransactionDetails,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -98,6 +99,10 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(budgets);
             await m.createTable(debts);
             await m.createTable(debtPayments);
+          }
+          if (from < 9) {
+            // Versi 9: detail tambahan transaksi (judul, merchant, dll.).
+            await m.createTable(transactionDetails);
           }
         },
       );

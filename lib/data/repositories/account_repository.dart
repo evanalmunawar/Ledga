@@ -227,6 +227,11 @@ class AccountRepository {
       await (_db.update(_db.investmentCashFlows)
             ..where((cf) => cf.relatedAccountId.equals(accountId)))
           .write(const InvestmentCashFlowsCompanion(relatedAccountId: Value(null)));
+      // Detail transaksi milik transaksi yang baru saja terhapus.
+      await _db.customStatement(
+        'DELETE FROM transaction_details WHERE transaction_id NOT IN '
+        '(SELECT id FROM transactions)',
+      );
       await (_db.delete(_db.accounts)..where((a) => a.id.equals(accountId)))
           .go();
     });

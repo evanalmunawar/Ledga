@@ -2,10 +2,12 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/icon_mapper.dart';
+import '../../../data/repositories/transaction_detail_repository.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 
@@ -51,6 +53,27 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
   DateTime _selectedDate = DateTime.now();
   bool _isSaving = false;
 
+  static const _detailLabels = <String, String>{
+    'title': 'Judul',
+    'subtitle': 'Subjudul',
+    'externalId': 'ID transaksi',
+    'fromName': 'Dari',
+    'fundSource': 'Sumber dana',
+    'acquirer': 'Nama acquirer',
+    'fee': 'Biaya',
+    'merchant': 'Merchant',
+    'merchantPan': 'PAN merchant',
+    'customerPan': 'PAN pelanggan',
+    'terminalId': 'ID terminal',
+    'referenceNumber': 'Nomor referensi',
+  };
+  final Map<String, TextEditingController> _dc = {
+    for (final k in _detailLabels.keys) k: TextEditingController(),
+  };
+  // Field bebas: tiap item = [controller label, controller nilai].
+  final List<List<TextEditingController>> _extra = [];
+  bool _hasDetail = false;
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +87,33 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
       _selectedAccountId = tx.accountId;
       _selectedCategoryId = tx.categoryId;
       _selectedDate = tx.date;
+
+      final d = ref.read(transactionDetailsMapProvider)[tx.id];
+      if (d != null) {
+        _hasDetail = true;
+        void fill(String key, String? value) => _dc[key]!.text = value ?? '';
+        fill('title', d.title);
+        fill('subtitle', d.subtitle);
+        fill('externalId', d.externalId);
+        fill('fromName', d.fromName);
+        fill('fundSource', d.fundSource);
+        fill('acquirer', d.acquirer);
+        final fee = d.fee;
+        fill('fee', fee == null
+            ? null
+            : (fee == fee.roundToDouble() ? fee.toStringAsFixed(0) : fee.toString()));
+        fill('merchant', d.merchant);
+        fill('merchantPan', d.merchantPan);
+        fill('customerPan', d.customerPan);
+        fill('terminalId', d.terminalId);
+        fill('referenceNumber', d.referenceNumber);
+        for (final e in TransactionDetailRepository.decodeExtra(d.extra)) {
+          _extra.add([
+            TextEditingController(text: e.key),
+            TextEditingController(text: e.value),
+          ]);
+        }
+      }
     }
   }
 
@@ -71,6 +121,13 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
   void dispose() {
     _amountController.dispose();
     _noteController.dispose();
+    for (final c in _dc.values) {
+      c.dispose();
+    }
+    for (final pair in _extra) {
+      pair[0].dispose();
+      pair[1].dispose();
+    }
     super.dispose();
   }
 
@@ -82,8 +139,126 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
     if (picked != null) {
-      setState(() => _selectedDate = picked);
+      // Jam dan menit yang sudah ada dipertahankan.
+      setState(() => _selectedDate = DateTime(picked.year, picked.month,
+          picked.day, _selectedDate.hour, _selectedDate.minute));
     }
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_selectedDate),
+    );
+    if (picked != null) {
+      setState(() => _selectedDate = DateTime(_selectedDate.year,
+          _selectedDate.month, _selectedDate.day, picked.hour, picked.minute));
+    }
+  }
+
+  TransactionDetailInput _buildDetail() {
+    String? text(String key) {
+      final v = _dc[key]!.text.trim();
+      return v.isEmpty ? null : v;
+    }
+
+    return TransactionDetailInput(
+      title: text('title'),
+      subtitle: text('subtitle'),
+      externalId: text('externalId'),
+      fromName: text('fromName'),
+      fundSource: text('fundSource'),
+      acquirer: text('acquirer'),
+      fee: double.tryParse(_dc['fee']!.text.replaceAll(',', '.')),
+      merchant: text('merchant'),
+      merchantPan: text('merchantPan'),
+      customerPan: text('customerPan'),
+      terminalId: text('terminalId'),
+      referenceNumber: text('referenceNumber'),
+      extra: [
+        for (final pair in _extra)
+          if (pair[0].text.trim().isNotEmpty && pair[1].text.trim().isNotEmpty)
+            MapEntry(pair[0].text.trim(), pair[1].text.trim()),
+      ],
+    );
+  }
+
+  Widget _detailSection() {
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      initiallyExpanded: _hasDetail,
+      maintainState: true,
+      shape: const Border(),
+      collapsedShape: const Border(),
+      title: const Text('Detail tambahan (opsional)'),
+      subtitle: const Text('Judul, merchant, ID transaksi, nomor referensi, dll.'),
+      childrenPadding: const EdgeInsets.only(top: 8, bottom: 8),
+      children: [
+        for (final e in _detailLabels.entries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: TextFormField(
+              controller: _dc[e.key],
+              keyboardType: e.key == 'fee'
+                  ? const TextInputType.numberWithOptions(decimal: true)
+                  : TextInputType.text,
+              decoration: InputDecoration(
+                labelText: e.value,
+                prefixText: e.key == 'fee' ? 'Rp ' : null,
+                border: const OutlineInputBorder(),
+              ),
+              validator: e.key == 'fee'
+                  ? (v) {
+                      if (v == null || v.trim().isEmpty) return null;
+                      return double.tryParse(v.replaceAll(',', '.')) == null
+                          ? 'Angka tidak valid'
+                          : null;
+                    }
+                  : null,
+            ),
+          ),
+        for (var i = 0; i < _extra.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _extra[i][0],
+                    decoration: const InputDecoration(
+                        labelText: 'Nama field', border: OutlineInputBorder()),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextFormField(
+                    controller: _extra[i][1],
+                    decoration: const InputDecoration(
+                        labelText: 'Isi', border: OutlineInputBorder()),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setState(() {
+                    final pair = _extra.removeAt(i);
+                    pair[0].dispose();
+                    pair[1].dispose();
+                  }),
+                ),
+              ],
+            ),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => setState(() =>
+                _extra.add([TextEditingController(), TextEditingController()])),
+            icon: const Icon(Icons.add),
+            label: const Text('Tambah field lain'),
+          ),
+        ),
+      ],
+    );
   }
 
   Future<void> _save() async {
@@ -100,6 +275,7 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
     final amount =
         double.tryParse(_amountController.text.replaceAll(',', '.')) ?? 0;
 
+    final detailRepo = ref.read(transactionDetailRepositoryProvider);
     final existing = widget.existing;
     if (existing != null) {
       final isTransfer = _type == 'transfer';
@@ -113,11 +289,14 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
               date: _selectedDate,
             ),
           );
+      await detailRepo.save(existing.id, _buildDetail());
       if (mounted) Navigator.of(context).pop();
       return;
     }
 
+    final newId = const Uuid().v4();
     await ref.read(transactionRepositoryProvider).addTransaction(
+          id: newId,
           type: _type,
           amount: amount,
           accountId: _selectedAccountId!,
@@ -125,6 +304,7 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
           note: _noteController.text.trim(),
           date: _selectedDate,
         );
+    await detailRepo.save(newId, _buildDetail());
 
     if (mounted) {
       Navigator.of(context).pop();
@@ -308,6 +488,13 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _pickDate,
                 ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.access_time),
+                  title: Text(DateFormat('HH:mm', 'id_ID').format(_selectedDate)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _pickTime,
+                ),
                 const SizedBox(height: 8),
 
                 TextFormField(
@@ -318,7 +505,9 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                   ),
                   maxLines: 2,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 8),
+                _detailSection(),
+                const SizedBox(height: 16),
 
                 SizedBox(
                   width: double.infinity,

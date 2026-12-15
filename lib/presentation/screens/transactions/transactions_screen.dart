@@ -9,6 +9,7 @@ import '../../widgets/period_filter_bar.dart';
 import '../../widgets/transaction_filter_bar.dart';
 import '../../widgets/transaction_list_item.dart';
 import 'add_transaction_sheet.dart';
+import 'transaction_detail_screen.dart';
 import 'transfer_sheet.dart';
 
 /// Layar daftar seluruh transaksi (pemasukan, pengeluaran, transfer),
@@ -21,6 +22,7 @@ class TransactionsScreen extends ConsumerWidget {
     final transactions = ref.watch(filteredTransactionsProvider);
     final totalIncome = ref.watch(filteredIncomeProvider);
     final totalExpense = ref.watch(filteredExpenseProvider);
+    final details = ref.watch(transactionDetailsMapProvider);
     final accountsAsync = ref.watch(accountsStreamProvider);
     final expenseCats = ref.watch(expenseCategoriesProvider);
     final incomeCats = ref.watch(incomeCategoriesProvider);
@@ -122,22 +124,13 @@ class TransactionsScreen extends ConsumerWidget {
                           },
                           child: TransactionListItem(
                             transaction: tx,
-                            onTap: () async {
-                              final linked = await ref
-                                  .read(transactionRepositoryProvider)
-                                  .isInvestmentTransfer(tx);
-                              if (!context.mounted) return;
-                              if (linked) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                        'Transfer akun investasi belum bisa diedit.'),
-                                  ),
-                                );
-                                return;
-                              }
-                              showAddTransactionSheet(context, existing: tx);
-                            },
+                            titleOverride: details[tx.id]?.title,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    TransactionDetailScreen(transactionId: tx.id),
+                              ),
+                            ),
                             account: account.isEmpty ? null : account.first,
                             category: category.isEmpty ? null : category.first,
                           ),

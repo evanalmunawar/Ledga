@@ -407,3 +407,32 @@ class DebtPayments extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Detail tambahan satu transaksi (seperti struk QRIS / e-wallet). Semua
+/// kolom opsional: transaksi tanpa baris di sini hanya punya data dasar.
+/// transactionId sengaja tanpa foreign key; baris yatim dibersihkan oleh
+/// repository saat transaksi/akun dihapus.
+@DataClassName('TransactionDetail')
+class TransactionDetails extends Table {
+  TextColumn get transactionId => text()();
+  TextColumn get title => text().nullable()();
+  TextColumn get subtitle => text().nullable()();
+
+  /// ID transaksi dari pihak ketiga (bukan ID internal aplikasi).
+  TextColumn get externalId => text().nullable()();
+  TextColumn get fromName => text().nullable()();
+  TextColumn get fundSource => text().nullable()();
+  TextColumn get acquirer => text().nullable()();
+  RealColumn get fee => real().nullable()();
+  TextColumn get merchant => text().nullable()();
+  TextColumn get merchantPan => text().nullable()();
+  TextColumn get customerPan => text().nullable()();
+  TextColumn get terminalId => text().nullable()();
+  TextColumn get referenceNumber => text().nullable()();
+
+  /// Field bebas buatan pengguna: JSON list of {"label":..., "value":...}.
+  TextColumn get extra => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {transactionId};
+}

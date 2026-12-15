@@ -5,6 +5,8 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Detail transaksi ala struk: layar rincian (ketuk transaksi) dan detail tambahan opsional saat tambah/edit (judul, subjudul, ID transaksi, dari, sumber dana, acquirer, biaya, merchant, PAN, ID terminal, nomor referensi, field bebas); jam transaksi bisa diatur; pencarian ikut mencakup detail; ikut backup
+- Skema database naik ke versi 9
 - Anggaran bulanan per kategori (opsional; kategori tanpa anggaran tidak dibatasi), progress juga tampil di Laporan
 - Cari dan filter transaksi (kata kunci, tipe, akun, kategori)
 - Utang & piutang: pribadi (teman, keluarga, talangan) dan formal (bank/pinjol dengan bunga flat/efektif, tenor, cicilan), pembayaran opsional tercatat ke dompet; ikut backup

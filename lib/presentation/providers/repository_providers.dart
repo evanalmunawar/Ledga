@@ -10,9 +10,15 @@ import '../../data/repositories/holding_repository.dart';
 import '../../data/repositories/investment_account_repository.dart';
 import '../../data/repositories/investment_transfer_service.dart';
 import '../../data/repositories/recurring_repository.dart';
+import '../../data/repositories/transaction_detail_repository.dart';
 import '../../data/repositories/transaction_repository.dart';
 import '../../data/repositories/universal_transfer_service.dart';
 import 'database_provider.dart';
+
+final transactionDetailRepositoryProvider =
+    Provider<TransactionDetailRepository>((ref) {
+  return TransactionDetailRepository(ref.watch(databaseProvider));
+});
 
 final budgetRepositoryProvider = Provider<BudgetRepository>((ref) {
   return BudgetRepository(ref.watch(databaseProvider));

@@ -9,6 +9,7 @@ import '../../widgets/transaction_list_item.dart';
 import '../exchange_rate/exchange_rate_screen.dart';
 import '../reports/reports_screen.dart';
 import '../transactions/add_transaction_sheet.dart';
+import '../transactions/transaction_detail_screen.dart';
 
 /// Layar beranda: menampilkan ringkasan saldo dan transaksi terbaru.
 class HomeScreen extends ConsumerWidget {
@@ -21,6 +22,7 @@ class HomeScreen extends ConsumerWidget {
     final monthlyExpense = ref.watch(monthlyExpenseProvider);
     final needsExchangeRate = ref.watch(totalBalanceNeedsExchangeRateProvider);
     final transactionsAsync = ref.watch(transactionsStreamProvider);
+    final details = ref.watch(transactionDetailsMapProvider);
     final accountsAsync = ref.watch(accountsStreamProvider);
     final categoriesExpense = ref.watch(expenseCategoriesProvider);
     final categoriesIncome = ref.watch(incomeCategoriesProvider);
@@ -109,6 +111,13 @@ class HomeScreen extends ConsumerWidget {
                           transaction: tx,
                           account: account,
                           category: category,
+                          titleOverride: details[tx.id]?.title,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  TransactionDetailScreen(transactionId: tx.id),
+                            ),
+                          ),
                         );
                       }).toList(),
                     ),

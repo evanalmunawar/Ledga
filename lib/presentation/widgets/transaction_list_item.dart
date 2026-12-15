@@ -13,12 +13,16 @@ class TransactionListItem extends StatelessWidget {
   final Account? account;
   final VoidCallback? onTap;
 
+  /// Judul dari detail transaksi (jika diisi); menggantikan nama kategori.
+  final String? titleOverride;
+
   const TransactionListItem({
     super.key,
     required this.transaction,
     this.category,
     this.account,
     this.onTap,
+    this.titleOverride,
   });
 
   @override
@@ -31,7 +35,8 @@ class TransactionListItem extends StatelessWidget {
             ? AppColors.income
             : AppColors.primary;
 
-    final title = category?.name ??
+    final title = titleOverride ??
+        category?.name ??
         (transaction.type == 'transfer' ? 'Transfer' : 'Tanpa kategori');
 
     final subtitleParts = <String>[
