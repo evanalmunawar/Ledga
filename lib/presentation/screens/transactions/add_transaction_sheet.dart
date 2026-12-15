@@ -211,7 +211,7 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   style: Theme.of(context).textTheme.headlineSmall,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Jumlah',
                     prefixText: allAccounts.any((a) =>
                             a.id == _selectedAccountId && a.currency == 'USD')
