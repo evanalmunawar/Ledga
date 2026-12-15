@@ -18,7 +18,18 @@ on:
   workflow_dispatch: {}
 
 env:
-  FLUTTER_VERSION: "3.22.2"
+  # Dinaikkan dari 3.22.2 -- versi itu membawa tooling internal Flutter
+  # (packages/flutter_tools/gradle) yang masih bergantung ke
+  # com.android.tools.build:gradle:7.3.0 beserta artifact lawasnya
+  # (com.squareup:javawriter:2.5.0, org.ow2.asm:asm:9.1) yang akhirnya
+  # tidak bisa di-resolve lagi dari Maven Central/Google Maven. Flutter
+  # 3.29.0 sudah memakai AGP internal yang lebih baru (8.x), dan Dart
+  # SDK bawaannya (3.7.0) tetap kompatibel dengan constraint di
+  # pubspec.yaml (">=3.3.0 <4.0.0"). Sengaja tidak langsung lompat ke
+  # Flutter stable terbaru (3.50) karena versi itu mewajibkan AGP 9.1.1+
+  # dan membawa beberapa breaking changes besar lain yang berisiko
+  # butuh penyesuaian kode tambahan.
+  FLUTTER_VERSION: "3.29.0"
 
 # Dibutuhkan agar action-gh-release bisa membuat/memperbarui release dan
 # meng-upload file APK sebagai asset-nya.
