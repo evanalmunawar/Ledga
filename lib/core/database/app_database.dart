@@ -28,12 +28,14 @@ part 'app_database.g.dart';
   Debts,
   DebtPayments,
   TransactionDetails,
+  SavingsGoals,
+  GoalContributions,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -108,6 +110,11 @@ class AppDatabase extends _$AppDatabase {
             // Versi 10: nama lengkap & nomor rekening opsional pada akun.
             await m.addColumn(accounts, accounts.accountHolderName);
             await m.addColumn(accounts, accounts.accountNumber);
+          }
+          if (from < 11) {
+            // Versi 11: target tabungan.
+            await m.createTable(savingsGoals);
+            await m.createTable(goalContributions);
           }
         },
       );

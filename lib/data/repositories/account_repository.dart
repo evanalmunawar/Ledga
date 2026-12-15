@@ -201,6 +201,11 @@ class AccountRepository {
             ..where((r) => r.accountId.isIn(removedIds)))
           .go();
 
+      // Target tabungan yang menaut ke akun ini kembali ke mode manual.
+      await (_db.update(_db.savingsGoals)
+            ..where((g) => g.accountId.isIn(removedIds)))
+          .write(const SavingsGoalsCompanion(accountId: Value(null)));
+
       for (final pocket in pockets) {
         await (_db.delete(_db.transactions)
               ..where((t) =>

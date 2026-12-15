@@ -10,6 +10,7 @@ import '../backup/backup_screen.dart';
 import '../exchange_rate/exchange_rate_screen.dart';
 import '../budgets/budgets_screen.dart';
 import '../debts/debts_screen.dart';
+import '../goals/goals_screen.dart';
 import '../recurring/recurring_screen.dart';
 import 'manage_categories_screen.dart';
 
@@ -83,6 +84,17 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const BudgetsScreen()),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: const Text('Target Tabungan'),
+              subtitle: const Text('Dana darurat, liburan, gadget, dll.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const GoalsScreen()),
                 );
               },
             ),

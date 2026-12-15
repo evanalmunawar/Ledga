@@ -61,6 +61,38 @@ final expenseByCategoryProvider =
   return result;
 });
 
+final goalsStreamProvider = StreamProvider<List<SavingsGoal>>((ref) {
+  return ref.watch(goalRepositoryProvider).watchGoals();
+});
+
+final allGoalContributionsProvider = StreamProvider<List<GoalContribution>>((ref) {
+  return ref.watch(goalRepositoryProvider).watchAllContributions();
+});
+
+final goalContributionsProvider =
+    StreamProvider.family<List<GoalContribution>, String>((ref, goalId) {
+  return ref.watch(goalRepositoryProvider).watchContributions(goalId);
+});
+
+/// Jumlah terkumpul tiap target (goalId -> rupiah). Target yang ditautkan ke
+/// dompet/Kantong memakai saldo akun itu; selainnya memakai total setoran.
+final goalSavedProvider = Provider<Map<String, double>>((ref) {
+  final goals = ref.watch(goalsStreamProvider).value ?? [];
+  final contributions = ref.watch(allGoalContributionsProvider).value ?? [];
+  final balances = ref.watch(accountBalancesProvider);
+
+  final manual = <String, double>{};
+  for (final c in contributions) {
+    manual[c.goalId] = (manual[c.goalId] ?? 0) + c.amount;
+  }
+  return {
+    for (final g in goals)
+      g.id: g.accountId != null && balances.containsKey(g.accountId)
+          ? balances[g.accountId]!
+          : (manual[g.id] ?? 0),
+  };
+});
+
 DebtSummary summaryForDebt(Debt d, double paid) => DebtSummary.compute(
       principal: d.principal,
       method: d.interestMethod,

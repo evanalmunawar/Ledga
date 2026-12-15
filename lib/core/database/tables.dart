@@ -444,3 +444,35 @@ class TransactionDetails extends Table {
   @override
   Set<Column> get primaryKey => {transactionId};
 }
+
+/// Target tabungan. Progres dihitung dari saldo [accountId] jika ditautkan
+/// ke dompet/Kantong; kalau tidak, dari jumlah setoran manual di
+/// [GoalContributions]. accountId sengaja tanpa foreign key: jika akunnya
+/// dihapus, tautannya dikosongkan oleh repository.
+@DataClassName('SavingsGoal')
+class SavingsGoals extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withLength(min: 1, max: 100)();
+  RealColumn get targetAmount => real()();
+  DateTimeColumn get deadline => dateTime().nullable()();
+  TextColumn get accountId => text().nullable()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Setoran manual ke target tabungan. Positif = menabung, negatif = menarik.
+@DataClassName('GoalContribution')
+class GoalContributions extends Table {
+  TextColumn get id => text()();
+  TextColumn get goalId => text().references(SavingsGoals, #id)();
+  RealColumn get amount => real()();
+  DateTimeColumn get date => dateTime()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
