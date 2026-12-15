@@ -1,0 +1,70 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/database/app_database.dart';
+import '../../core/utils/currency_converter.dart';
+import '../../core/utils/debt_math.dart';
+import 'data_providers.dart';
+import 'exchange_rate_provider.dart';
+import 'repository_providers.dart';
+
+final budgetsStreamProvider = StreamProvider<List<Budget>>((ref) {
+  return ref.watch(budgetRepositoryProvider).watchAll();
+});
+
+final debtsStreamProvider = StreamProvider<List<Debt>>((ref) {
+  return ref.watch(debtRepositoryProvider).watchDebts();
+});
+
+final allDebtPaymentsProvider = StreamProvider<List<DebtPayment>>((ref) {
+  return ref.watch(debtRepositoryProvider).watchAllPayments();
+});
+
+final debtPaymentsProvider =
+    StreamProvider.family<List<DebtPayment>, String>((ref, debtId) {
+  return ref.watch(debtRepositoryProvider).watchPayments(debtId);
+});
+
+/// ID transaksi dompet yang berasal dari utang/piutang. Dikecualikan dari
+/// laporan supaya meminjamkan uang tidak terbaca sebagai "pengeluaran".
+final debtTransactionIdsProvider = Provider<Set<String>>((ref) {
+  final debts = ref.watch(debtsStreamProvider).value ?? [];
+  final payments = ref.watch(allDebtPaymentsProvider).value ?? [];
+  return {
+    for (final d in debts)
+      if (d.transactionId != null) d.transactionId!,
+    for (final p in payments)
+      if (p.transactionId != null) p.transactionId!,
+  };
+});
+
+/// Total pengeluaran per kategori (dalam IDR) pada bulan [month]
+/// (pakai DateTime(tahun, bulan)). Kunci null = tanpa kategori.
+final expenseByCategoryProvider =
+    Provider.family<Map<String?, double>, DateTime>((ref, month) {
+  final transactions = ref.watch(transactionsStreamProvider).value ?? [];
+  final accounts = ref.watch(accountsStreamProvider).value ?? [];
+  final rate = ref.watch(exchangeRateProvider).rate;
+  final debtTx = ref.watch(debtTransactionIdsProvider);
+  final currencies = {for (final a in accounts) a.id: a.currency};
+
+  final result = <String?, double>{};
+  for (final tx in transactions) {
+    if (tx.type != 'expense' || debtTx.contains(tx.id)) continue;
+    if (tx.date.year != month.year || tx.date.month != month.month) continue;
+    result[tx.categoryId] = (result[tx.categoryId] ?? 0) +
+        convertToIdr(
+          amount: tx.amount,
+          currencyCode: currencies[tx.accountId] ?? 'IDR',
+          usdToIdrRate: rate,
+        );
+  }
+  return result;
+});
+
+DebtSummary summaryForDebt(Debt d, double paid) => DebtSummary.compute(
+      principal: d.principal,
+      method: d.interestMethod,
+      rate: d.interestRate,
+      tenor: d.tenorMonths,
+      paid: paid,
+    );

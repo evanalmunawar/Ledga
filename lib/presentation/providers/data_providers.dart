@@ -6,6 +6,7 @@ import '../../core/utils/currency_converter.dart';
 import 'exchange_rate_provider.dart';
 import 'period_filter_provider.dart';
 import 'repository_providers.dart';
+import 'transaction_filter_provider.dart';
 
 /// Stream semua akun aktif (belum diarsipkan), termasuk Kantong.
 final accountsStreamProvider = StreamProvider<List<Account>>((ref) {
@@ -181,13 +182,43 @@ final monthlyExpenseProvider = Provider<double>((ref) {
 final filteredTransactionsProvider = Provider<List<LedgerEntry>>((ref) {
   final transactions = ref.watch(transactionsStreamProvider).value ?? [];
   final filter = ref.watch(periodFilterProvider);
+  final query = ref.watch(txSearchQueryProvider).trim().toLowerCase();
+  final typeFilter = ref.watch(txTypeFilterProvider);
+  final accountFilter = ref.watch(txAccountFilterProvider);
+  final categoryFilter = ref.watch(txCategoryFilterProvider);
+  final accountNames = {
+    for (final a in ref.watch(accountsStreamProvider).value ?? [])
+      a.id: a.name.toLowerCase(),
+  };
+  final categoryNames = {
+    for (final c in [
+      ...ref.watch(expenseCategoriesProvider).value ?? [],
+      ...ref.watch(incomeCategoriesProvider).value ?? [],
+    ])
+      c.id: c.name.toLowerCase(),
+  };
 
-  if (filter.type == PeriodType.all) return transactions;
-
-  return transactions
-      .where((tx) =>
-          !tx.date.isBefore(filter.start) && tx.date.isBefore(filter.endExclusive))
-      .toList();
+  return transactions.where((tx) {
+    if (filter.type != PeriodType.all &&
+        (tx.date.isBefore(filter.start) ||
+            !tx.date.isBefore(filter.endExclusive))) {
+      return false;
+    }
+    if (typeFilter != null && tx.type != typeFilter) return false;
+    if (accountFilter != null &&
+        tx.accountId != accountFilter &&
+        tx.toAccountId != accountFilter) {
+      return false;
+    }
+    if (categoryFilter != null && tx.categoryId != categoryFilter) return false;
+    if (query.isNotEmpty) {
+      final haystack = '${tx.note} ${categoryNames[tx.categoryId] ?? ''} '
+              '${accountNames[tx.accountId] ?? ''} ${tx.amount.toStringAsFixed(0)}'
+          .toLowerCase();
+      if (!haystack.contains(query)) return false;
+    }
+    return true;
+  }).toList();
 });
 
 /// Total pemasukan pada periode yang sedang difilter di layar Transaksi,

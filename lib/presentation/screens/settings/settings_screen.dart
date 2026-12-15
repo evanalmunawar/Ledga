@@ -8,6 +8,8 @@ import '../../providers/exchange_rate_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../backup/backup_screen.dart';
 import '../exchange_rate/exchange_rate_screen.dart';
+import '../budgets/budgets_screen.dart';
+import '../debts/debts_screen.dart';
 import '../recurring/recurring_screen.dart';
 import 'manage_categories_screen.dart';
 
@@ -70,6 +72,28 @@ class SettingsScreen extends ConsumerWidget {
                   MaterialPageRoute(
                     builder: (context) => const ManageCategoriesScreen(),
                   ),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.savings_outlined),
+              title: const Text('Anggaran'),
+              subtitle: const Text('Batas pengeluaran per kategori (opsional)'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const BudgetsScreen()),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.handshake_outlined),
+              title: const Text('Utang & Piutang'),
+              subtitle: const Text('Bank, pinjol, teman, keluarga'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const DebtsScreen()),
                 );
               },
             ),

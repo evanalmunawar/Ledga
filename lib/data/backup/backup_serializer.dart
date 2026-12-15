@@ -29,6 +29,9 @@ class BackupSerializer {
     final investmentCashFlows = await db.select(db.investmentCashFlows).get();
 
     final recurringRules = await db.select(db.recurringRules).get();
+    final budgets = await db.select(db.budgets).get();
+    final debts = await db.select(db.debts).get();
+    final debtPayments = await db.select(db.debtPayments).get();
 
     return {
       'formatVersion': backupFormatVersion,
@@ -45,6 +48,9 @@ class BackupSerializer {
         'dividends': dividends.map(_dividendToJson).toList(),
         'investmentCashFlows': investmentCashFlows.map(_cashFlowToJson).toList(),
         'recurringRules': recurringRules.map((r) => r.toJson()).toList(),
+        'budgets': budgets.map((r) => r.toJson()).toList(),
+        'debts': debts.map((r) => r.toJson()).toList(),
+        'debtPayments': debtPayments.map((r) => r.toJson()).toList(),
       },
     };
   }
@@ -76,6 +82,9 @@ class BackupSerializer {
       // Urutan hapus: dari tabel yang paling "bergantung" (punya foreign
       // key ke tabel lain) ke yang paling independen, supaya tidak
       // melanggar foreign key constraint di tengah proses.
+      await db.delete(db.debtPayments).go();
+      await db.delete(db.debts).go();
+      await db.delete(db.budgets).go();
       await db.delete(db.recurringRules).go();
       await db.delete(db.investmentCashFlows).go();
       await db.delete(db.dividends).go();
@@ -120,6 +129,15 @@ class BackupSerializer {
       // Backup lama tidak punya kunci ini; _asList mengembalikan list kosong.
       for (final row in _asList(data['recurringRules'])) {
         await db.into(db.recurringRules).insert(RecurringRule.fromJson(row));
+      }
+      for (final row in _asList(data['budgets'])) {
+        await db.into(db.budgets).insert(Budget.fromJson(row));
+      }
+      for (final row in _asList(data['debts'])) {
+        await db.into(db.debts).insert(Debt.fromJson(row));
+      }
+      for (final row in _asList(data['debtPayments'])) {
+        await db.into(db.debtPayments).insert(DebtPayment.fromJson(row));
       }
     });
   }

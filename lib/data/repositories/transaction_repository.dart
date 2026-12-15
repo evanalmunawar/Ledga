@@ -31,6 +31,7 @@ class TransactionRepository {
   }
 
   Future<void> addTransaction({
+    String? id,
     required String type,
     required double amount,
     required String accountId,
@@ -41,7 +42,7 @@ class TransactionRepository {
   }) {
     return _db.into(_db.transactions).insert(
           TransactionsCompanion.insert(
-            id: _uuid.v4(),
+            id: id ?? _uuid.v4(),
             type: type,
             amount: amount,
             accountId: accountId,

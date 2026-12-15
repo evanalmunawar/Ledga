@@ -350,3 +350,60 @@ class Transactions extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+
+/// Anggaran bulanan per kategori pengeluaran. Opsional: kategori tanpa
+/// baris di sini berarti tidak punya anggaran.
+@DataClassName('Budget')
+class Budgets extends Table {
+  TextColumn get categoryId => text().references(Categories, #id)();
+  RealColumn get amount => real()();
+
+  @override
+  Set<Column> get primaryKey => {categoryId};
+}
+
+/// Utang atau piutang.
+///
+/// [direction]: owed_by_me (saya berutang) | owed_to_me (orang berutang ke saya).
+/// [kind]: personal (teman, keluarga, talangan) | formal (bank, pinjol).
+/// [interestMethod]: none | flat | annuity.
+@DataClassName('Debt')
+class Debts extends Table {
+  TextColumn get id => text()();
+  TextColumn get direction => text()();
+  TextColumn get kind => text()();
+  TextColumn get name => text()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  RealColumn get principal => real()();
+  TextColumn get interestMethod => text().withDefault(const Constant('none'))();
+
+  /// Persen per tahun.
+  RealColumn get interestRate => real().withDefault(const Constant(0))();
+  IntColumn get tenorMonths => integer().nullable()();
+  DateTimeColumn get startDate => dateTime()();
+
+  /// Batas pelunasan untuk utang pribadi (opsional).
+  DateTimeColumn get dueDate => dateTime().nullable()();
+
+  /// Transaksi dompet saat dana diterima/diberikan (opsional, tanpa FK).
+  TextColumn get transactionId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('DebtPayment')
+class DebtPayments extends Table {
+  TextColumn get id => text()();
+  TextColumn get debtId => text().references(Debts, #id)();
+  RealColumn get amount => real()();
+  DateTimeColumn get date => dateTime()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  TextColumn get transactionId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

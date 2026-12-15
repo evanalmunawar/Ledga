@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/backup/backup_repository.dart';
 import '../../data/repositories/account_repository.dart';
+import '../../data/repositories/budget_repository.dart';
 import '../../data/repositories/category_repository.dart';
+import '../../data/repositories/debt_repository.dart';
 import '../../data/repositories/dividend_maturity_checker.dart';
 import '../../data/repositories/holding_repository.dart';
 import '../../data/repositories/investment_account_repository.dart';
@@ -11,6 +13,17 @@ import '../../data/repositories/recurring_repository.dart';
 import '../../data/repositories/transaction_repository.dart';
 import '../../data/repositories/universal_transfer_service.dart';
 import 'database_provider.dart';
+
+final budgetRepositoryProvider = Provider<BudgetRepository>((ref) {
+  return BudgetRepository(ref.watch(databaseProvider));
+});
+
+final debtRepositoryProvider = Provider<DebtRepository>((ref) {
+  return DebtRepository(
+    ref.watch(databaseProvider),
+    ref.watch(transactionRepositoryProvider),
+  );
+});
 
 final recurringRepositoryProvider = Provider<RecurringRepository>((ref) {
   return RecurringRepository(

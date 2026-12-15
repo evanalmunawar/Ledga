@@ -8,6 +8,8 @@ import '../../../core/utils/currency_converter.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/exchange_rate_provider.dart';
+import '../../providers/finance_providers.dart';
+import '../../widgets/budget_progress_tile.dart';
 
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
@@ -29,6 +31,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     ];
     final rate = ref.watch(exchangeRateProvider).rate;
     final currencies = {for (final a in accounts) a.id: a.currency};
+    final debtTx = ref.watch(debtTransactionIdsProvider);
+    final budgets = ref.watch(budgetsStreamProvider).value ?? [];
+    final spentByCategory =
+        ref.watch(expenseByCategoryProvider(DateTime(_month.year, _month.month)));
 
     final months = List.generate(
         6, (i) => DateTime(_month.year, _month.month - 5 + i));
@@ -37,7 +43,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final byCategory = <String?, double>{};
 
     for (final tx in transactions) {
-      if (tx.type == 'transfer') continue;
+      if (tx.type == 'transfer' || debtTx.contains(tx.id)) continue;
       final i = months.indexWhere(
           (m) => m.year == tx.date.year && m.month == tx.date.month);
       if (i < 0) continue;
@@ -136,6 +142,17 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 trailing: Text(
                     '${CurrencyFormatter.format(s.value)}  '
                     '(${(s.value / total * 100).toStringAsFixed(0)}%)'),
+              ),
+          ],
+          if (budgets.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text('Anggaran bulan ini',
+                style: Theme.of(context).textTheme.titleSmall),
+            for (final b in budgets)
+              BudgetProgressTile(
+                name: nameOf(b.categoryId),
+                spent: spentByCategory[b.categoryId] ?? 0,
+                limit: b.amount,
               ),
           ],
           const SizedBox(height: 24),

@@ -24,12 +24,15 @@ part 'app_database.g.dart';
   Dividends,
   InvestmentCashFlows,
   RecurringRules,
+  Budgets,
+  Debts,
+  DebtPayments,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -89,6 +92,12 @@ class AppDatabase extends _$AppDatabase {
           if (from < 7) {
             // Versi 7: transaksi berulang.
             await m.createTable(recurringRules);
+          }
+          if (from < 8) {
+            // Versi 8: anggaran per kategori, utang & piutang.
+            await m.createTable(budgets);
+            await m.createTable(debts);
+            await m.createTable(debtPayments);
           }
         },
       );

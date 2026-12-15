@@ -6,6 +6,7 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 import '../../widgets/period_filter_bar.dart';
+import '../../widgets/transaction_filter_bar.dart';
 import '../../widgets/transaction_list_item.dart';
 import 'add_transaction_sheet.dart';
 import 'transfer_sheet.dart';
@@ -40,6 +41,10 @@ class TransactionsScreen extends ConsumerWidget {
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: PeriodFilterBar(),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: TransactionFilterBar(),
             ),
             if (transactions.isNotEmpty)
               Padding(
@@ -80,7 +85,7 @@ class TransactionsScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              'Tidak ada transaksi di periode ini.',
+                              'Tidak ada transaksi yang cocok di periode ini.',
                               textAlign: TextAlign.center,
                               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                     color: Theme.of(context).colorScheme.outline,

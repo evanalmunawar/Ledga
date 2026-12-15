@@ -5,6 +5,10 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Anggaran bulanan per kategori (opsional; kategori tanpa anggaran tidak dibatasi), progress juga tampil di Laporan
+- Cari dan filter transaksi (kata kunci, tipe, akun, kategori)
+- Utang & piutang: pribadi (teman, keluarga, talangan) dan formal (bank/pinjol dengan bunga flat/efektif, tenor, cicilan), pembayaran opsional tercatat ke dompet; ikut backup
+- Skema database naik ke versi 8
 - Edit transaksi (ketuk transaksi di daftar); transfer akun investasi belum bisa diedit
 - Transaksi berulang (mingguan/bulanan/tahunan) di Pengaturan, dicatat otomatis saat aplikasi dibuka, termasuk yang terlewat; ikut backup
 - Layar Laporan (ikon grafik di Beranda): donat pengeluaran per kategori dan grafik 6 bulan
