@@ -71,6 +71,8 @@ class AccountRepository {
     required double initialBalance,
     required int colorValue,
     required bool usesPockets,
+    String? accountHolderName,
+    String? accountNumber,
   }) async {
     final walletId = _uuid.v4();
     await _db.transaction(() async {
@@ -85,6 +87,8 @@ class AccountRepository {
               initialBalance: Value(usesPockets ? 0 : initialBalance),
               colorValue: Value(colorValue),
               usesPockets: Value(usesPockets),
+              accountHolderName: Value(accountHolderName),
+              accountNumber: Value(accountNumber),
             ),
           );
 
@@ -115,6 +119,8 @@ class AccountRepository {
     required String currency,
     required double initialBalance,
     required int colorValue,
+    String? accountHolderName,
+    String? accountNumber,
   }) {
     return _db.into(_db.accounts).insert(
           AccountsCompanion.insert(
@@ -125,6 +131,8 @@ class AccountRepository {
             initialBalance: Value(initialBalance),
             colorValue: Value(colorValue),
             parentAccountId: Value(parentAccountId),
+            accountHolderName: Value(accountHolderName),
+            accountNumber: Value(accountNumber),
           ),
         );
   }

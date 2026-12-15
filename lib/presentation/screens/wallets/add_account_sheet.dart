@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/account_type_helper.dart';
+import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 
 /// Menampilkan bottom sheet untuk menambah dompet/Kantong baru, atau
@@ -45,6 +47,8 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _balanceController;
+  late final TextEditingController _holderController;
+  late final TextEditingController _numberController;
 
   late String _selectedType;
   late String _selectedCurrency;
@@ -68,6 +72,8 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
     _balanceController = TextEditingController(
       text: existing != null ? _formatPlain(existing.initialBalance) : '',
     );
+    _holderController = TextEditingController(text: existing?.accountHolderName ?? '');
+    _numberController = TextEditingController(text: existing?.accountNumber ?? '');
     _selectedType = existing?.type ?? 'cash';
     _selectedCurrency = existing?.currency ?? AppConstants.currencyIdr;
     _usesPockets = existing?.usesPockets ?? false;
@@ -84,11 +90,34 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
   void dispose() {
     _nameController.dispose();
     _balanceController.dispose();
+    _holderController.dispose();
+    _numberController.dispose();
     super.dispose();
+  }
+
+  /// Jenis akun yang menentukan apakah field nama lengkap + nomor rekening
+  /// muncul. Kantong mengikuti jenis dompet induknya; dompet/akun lain
+  /// mengikuti jenis yang sedang dipilih. Kas/tunai tidak punya field ini.
+  String _effectiveType(List<Account> accounts) {
+    final parentId =
+        widget.forcedParentAccountId ?? widget.existing?.parentAccountId;
+    if (parentId != null) {
+      for (final a in accounts) {
+        if (a.id == parentId) return a.type;
+      }
+    }
+    return _selectedType;
   }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+
+    final identityVisible =
+        _effectiveType(ref.read(accountsStreamProvider).value ?? []) != 'cash';
+    final holder = identityVisible ? _holderController.text.trim() : '';
+    final number = identityVisible ? _numberController.text.trim() : '';
+    final String? holderOrNull = holder.isEmpty ? null : holder;
+    final String? numberOrNull = number.isEmpty ? null : number;
 
     setState(() => _isSaving = true);
 
@@ -113,6 +142,8 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
           // kolom saldo awal disembunyikan untuknya di form (lihat di
           // bawah), jadi balance di sini tidak relevan untuknya.
           initialBalance: widget.existing!.usesPockets ? 0 : balance,
+          accountHolderName: Value(holderOrNull),
+          accountNumber: Value(numberOrNull),
         ),
       );
     } else if (_isAddingPocketToExisting) {
@@ -123,6 +154,8 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
         currency: _selectedCurrency,
         initialBalance: balance,
         colorValue: AppColors.primary.value,
+        accountHolderName: holderOrNull,
+        accountNumber: numberOrNull,
       );
     } else {
       await repo.addWallet(
@@ -132,6 +165,8 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
         initialBalance: balance,
         colorValue: AppColors.primary.value,
         usesPockets: _usesPockets,
+        accountHolderName: holderOrNull,
+        accountNumber: numberOrNull,
       );
     }
 
@@ -153,6 +188,9 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
     // Kolom saldo awal disembunyikan untuk dompet yang memakai sistem
     // Kantong -- dompet semacam itu selalu bersaldo nol, saldo
     // sesungguhnya ada di Kantong-kantongnya.
+    final effectiveType =
+        _effectiveType(ref.watch(accountsStreamProvider).value ?? []);
+    final showIdentity = effectiveType != 'cash';
     final hideBalanceField = _isAddingPocketToExisting
         ? false
         : (_usesPockets && !_isEditingPocket);
@@ -344,6 +382,29 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
                       }
                     },
                   ),
+                if (showIdentity) ...[
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _holderController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Nama lengkap (opsional)',
+                      hintText: 'Sesuai nama di rekening',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _numberController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: effectiveType == 'eWallet'
+                          ? 'Nomor akun / HP (opsional)'
+                          : 'Nomor rekening (opsional)',
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,

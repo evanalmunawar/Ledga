@@ -33,7 +33,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -103,6 +103,11 @@ class AppDatabase extends _$AppDatabase {
           if (from < 9) {
             // Versi 9: detail tambahan transaksi (judul, merchant, dll.).
             await m.createTable(transactionDetails);
+          }
+          if (from < 10) {
+            // Versi 10: nama lengkap & nomor rekening opsional pada akun.
+            await m.addColumn(accounts, accounts.accountHolderName);
+            await m.addColumn(accounts, accounts.accountNumber);
           }
         },
       );

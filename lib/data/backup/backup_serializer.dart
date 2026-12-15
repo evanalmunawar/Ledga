@@ -166,6 +166,8 @@ class BackupSerializer {
         'parentAccountId': a.parentAccountId,
         'usesPockets': a.usesPockets,
         'isMainPocket': a.isMainPocket,
+        'accountHolderName': a.accountHolderName,
+        'accountNumber': a.accountNumber,
         'isArchived': a.isArchived,
         'createdAt': a.createdAt.toIso8601String(),
       };
@@ -185,6 +187,9 @@ class BackupSerializer {
         parentAccountId: drift.Value(j['parentAccountId'] as String?),
         usesPockets: drift.Value(j['usesPockets'] as bool? ?? false),
         isMainPocket: drift.Value(j['isMainPocket'] as bool? ?? false),
+        // Backup lama tidak punya dua field ini -> null.
+        accountHolderName: drift.Value(j['accountHolderName'] as String?),
+        accountNumber: drift.Value(j['accountNumber'] as String?),
         isArchived: drift.Value(j['isArchived'] as bool),
         createdAt: drift.Value(DateTime.parse(j['createdAt'] as String)),
       );

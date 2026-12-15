@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -149,6 +150,13 @@ class _AccountCard extends ConsumerWidget {
     this.onAddPocket,
   });
 
+  void _copy(BuildContext context, String label, String value) {
+    Clipboard.setData(ClipboardData(text: value));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$label disalin')),
+    );
+  }
+
   Future<void> _confirmAndDelete(BuildContext context, WidgetRef ref) async {
     final repo = ref.read(accountRepositoryProvider);
     final usageCount = await repo.countRelatedTransactions(account.id);
@@ -216,6 +224,12 @@ class _AccountCard extends ConsumerWidget {
       balance = balances[account.id] ?? account.initialBalance;
     }
 
+    final holder = (account.accountHolderName ?? '').isEmpty
+        ? null
+        : account.accountHolderName;
+    final number =
+        (account.accountNumber ?? '').isEmpty ? null : account.accountNumber;
+
     return Card(
       color: isPocket ? Theme.of(context).colorScheme.surfaceContainerHighest : null,
       child: ListTile(
@@ -252,12 +266,42 @@ class _AccountCard extends ConsumerWidget {
             ],
           ],
         ),
-        subtitle: Text(
-          isPocket
-              ? 'Kantong'
-              : (pocketCount > 0
-                  ? '${AccountTypeHelper.labelFor(account.type)} • $pocketCount Kantong'
-                  : AccountTypeHelper.labelFor(account.type)),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isPocket
+                  ? 'Kantong'
+                  : (pocketCount > 0
+                      ? '${AccountTypeHelper.labelFor(account.type)} • $pocketCount Kantong'
+                      : AccountTypeHelper.labelFor(account.type)),
+            ),
+            if (holder != null || number != null)
+              InkWell(
+                onTap: () => number != null
+                    ? _copy(context, 'Nomor rekening', number)
+                    : _copy(context, 'Nama lengkap', holder!),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          [
+                            if (holder != null) holder,
+                            if (number != null) number,
+                          ].join(' • '),
+                          style: const TextStyle(fontSize: 12),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.copy, size: 14),
+                    ],
+                  ),
+                ),
+              ),
+          ],
         ),
         onTap: onToggleExpand,
         trailing: Row(
@@ -278,11 +322,21 @@ class _AccountCard extends ConsumerWidget {
                   _confirmAndDelete(context, ref);
                 } else if (value == 'add_pocket') {
                   onAddPocket?.call();
+                } else if (value == 'copy_number' && number != null) {
+                  _copy(context, 'Nomor rekening', number);
+                } else if (value == 'copy_name' && holder != null) {
+                  _copy(context, 'Nama lengkap', holder);
                 }
               },
               itemBuilder: (context) => [
                 if (!isPocket && onAddPocket != null)
                   const PopupMenuItem(value: 'add_pocket', child: Text('Tambah Kantong')),
+                if (number != null)
+                  const PopupMenuItem(
+                      value: 'copy_number', child: Text('Salin nomor rekening')),
+                if (holder != null)
+                  const PopupMenuItem(
+                      value: 'copy_name', child: Text('Salin nama lengkap')),
                 const PopupMenuItem(value: 'edit', child: Text('Edit')),
                 // Kantong Utama tidak boleh dihapus, hanya boleh diganti
                 // nama -- opsi Hapus disembunyikan untuknya (lihat

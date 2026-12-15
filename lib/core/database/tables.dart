@@ -60,6 +60,14 @@ class Accounts extends Table {
   /// dibuat. Kantong ini tidak boleh dihapus, hanya boleh diganti nama.
   BoolColumn get isMainPocket => boolean().withDefault(const Constant(false))();
 
+  /// Nama lengkap pemilik rekening (opsional). Hanya diisi untuk akun
+  /// selain kas/tunai; dompet dan Kantong boleh punya masing-masing.
+  TextColumn get accountHolderName => text().nullable()();
+
+  /// Nomor rekening / nomor akun e-wallet (opsional), disimpan sebagai teks
+  /// supaya angka 0 di depan tidak hilang.
+  TextColumn get accountNumber => text().nullable()();
+
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();

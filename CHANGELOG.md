@@ -5,6 +5,7 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Nama lengkap dan nomor rekening opsional pada dompet dan Kantong (selain kas/tunai), bisa disalin dari layar Dompet; ikut backup. Skema database naik ke versi 10
 - Detail transaksi ala struk: layar rincian (ketuk transaksi) dan detail tambahan opsional saat tambah/edit (judul, subjudul, ID transaksi, dari, sumber dana, acquirer, biaya, merchant, PAN, ID terminal, nomor referensi, field bebas); jam transaksi bisa diatur; pencarian ikut mencakup detail; ikut backup
 - Skema database naik ke versi 9
 - Anggaran bulanan per kategori (opsional; kategori tanpa anggaran tidak dibatasi), progress juga tampil di Laporan
