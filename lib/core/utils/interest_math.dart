@@ -39,6 +39,31 @@ double interestForPeriod({
   return total;
 }
 
+/// Bunga bersih selama periode [start, end), dihitung per hari.
+///
+/// Pajak [taxPercent] hanya dipotong dari bunga hari-hari saat saldo awal
+/// hari itu lebih besar dari [taxFreeUpTo] (null = semua saldo kena pajak).
+double netInterestForPeriod({
+  required DateTime start,
+  required DateTime end,
+  required double ratePercent,
+  double taxPercent = 0,
+  double? taxFreeUpTo,
+  required double Function(DateTime day) openingBalance,
+}) {
+  var total = 0.0;
+  for (var d = dateOnly(start);
+      d.isBefore(end);
+      d = DateTime(d.year, d.month, d.day + 1)) {
+    final balance = openingBalance(d);
+    if (balance <= 0) continue;
+    final day = balance * ratePercent / 100 / 365;
+    final taxed = taxPercent > 0 && (taxFreeUpTo == null || balance > taxFreeUpTo);
+    total += taxed ? day * (1 - taxPercent / 100) : day;
+  }
+  return total;
+}
+
 /// Pembulatan sesuai mata uang: rupiah penuh untuk IDR, 2 desimal lainnya.
 double roundForCurrency(double value, String currency) {
   if (currency == 'IDR') return value.roundToDouble();

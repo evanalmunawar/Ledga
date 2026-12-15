@@ -79,6 +79,10 @@ class Accounts extends Table {
   /// Pajak atas bunga dalam persen (opsional), dipotong dari bunga kotor.
   RealColumn get interestTaxPercent => real().nullable()();
 
+  /// Pajak bunga hanya dipotong pada hari saat saldo akun ini di atas nilai
+  /// ini (mis. 7500000). Null = pajak berlaku untuk semua saldo.
+  RealColumn get interestTaxFreeUpTo => real().nullable()();
+
   /// Bunga sampai sebelum tanggal ini sudah dibayarkan; dihitung mulai
   /// tanggal ini. Null jika bunga otomatis tidak aktif.
   DateTimeColumn get interestSettledUntil => dateTime().nullable()();

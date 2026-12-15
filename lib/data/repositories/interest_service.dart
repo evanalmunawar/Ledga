@@ -59,13 +59,17 @@ class InterestService {
           }
 
           while (!boundary.isAfter(today)) {
-            final gross = interestForPeriod(
-              start: cursor,
-              end: boundary,
-              ratePercent: rate,
-              openingBalance: opening,
+            final net = roundForCurrency(
+              netInterestForPeriod(
+                start: cursor,
+                end: boundary,
+                ratePercent: rate,
+                taxPercent: tax,
+                taxFreeUpTo: account.interestTaxFreeUpTo,
+                openingBalance: opening,
+              ),
+              account.currency,
             );
-            final net = roundForCurrency(gross * (1 - tax / 100), account.currency);
 
             if (net > 0) {
               categoryId ??= await _interestCategoryId();

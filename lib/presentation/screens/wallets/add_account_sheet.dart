@@ -52,6 +52,7 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
   late final TextEditingController _numberController;
   late final TextEditingController _rateController;
   late final TextEditingController _taxController;
+  late final TextEditingController _taxFreeController;
   String _interestFrequency = 'monthly';
 
   late String _selectedType;
@@ -81,6 +82,8 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
     _rateController = TextEditingController(text: _formatOptional(existing?.interestRate));
     _taxController =
         TextEditingController(text: _formatOptional(existing?.interestTaxPercent));
+    _taxFreeController =
+        TextEditingController(text: _formatOptional(existing?.interestTaxFreeUpTo));
     _interestFrequency = existing?.interestFrequency ?? 'monthly';
     _selectedType = existing?.type ?? 'cash';
     _selectedCurrency = existing?.currency ?? AppConstants.currencyIdr;
@@ -105,6 +108,7 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
     _numberController.dispose();
     _rateController.dispose();
     _taxController.dispose();
+    _taxFreeController.dispose();
     super.dispose();
   }
 
@@ -147,6 +151,12 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
         (interestRate != null && parsedTax != null && parsedTax > 0)
             ? parsedTax
             : null;
+    final parsedTaxFree =
+        double.tryParse(_taxFreeController.text.trim().replaceAll(',', '.'));
+    final double? interestTaxFree =
+        (interestTax != null && parsedTaxFree != null && parsedTaxFree > 0)
+            ? parsedTaxFree
+            : null;
     final String? interestFrequency = interestRate == null ? null : _interestFrequency;
     // Dihitung mulai hari ini saat bunga pertama kali diaktifkan.
     final DateTime? interestSettledUntil = interestRate == null
@@ -181,6 +191,7 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
           interestRate: Value(interestRate),
           interestFrequency: Value(interestFrequency),
           interestTaxPercent: Value(interestTax),
+          interestTaxFreeUpTo: Value(interestTaxFree),
           interestSettledUntil: Value(interestSettledUntil),
         ),
       );
@@ -197,6 +208,7 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
         interestRate: interestRate,
         interestFrequency: interestFrequency,
         interestTaxPercent: interestTax,
+        interestTaxFreeUpTo: interestTaxFree,
         interestSettledUntil: interestSettledUntil,
       );
     } else {
@@ -212,6 +224,7 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
         interestRate: interestRate,
         interestFrequency: interestFrequency,
         interestTaxPercent: interestTax,
+        interestTaxFreeUpTo: interestTaxFree,
         interestSettledUntil: interestSettledUntil,
       );
     }
@@ -520,6 +533,25 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
                         return n == null || n < 0 || n > 100
                             ? 'Masukkan angka 0-100'
                             : null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _taxFreeController,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(
+                        labelText: 'Bebas pajak jika saldo ≤ (opsional)',
+                        helperText: 'Mis. 7500000. Kosongkan jika pajak '
+                            'berlaku untuk semua saldo.',
+                        helperMaxLines: 2,
+                        prefixText: 'Rp ',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) return null;
+                        final n = double.tryParse(v.trim().replaceAll(',', '.'));
+                        return n == null || n < 0 ? 'Angka tidak valid' : null;
                       },
                     ),
                   ],

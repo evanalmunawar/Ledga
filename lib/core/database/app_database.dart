@@ -35,7 +35,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -122,6 +122,10 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(accounts, accounts.interestFrequency);
             await m.addColumn(accounts, accounts.interestTaxPercent);
             await m.addColumn(accounts, accounts.interestSettledUntil);
+          }
+          if (from < 13) {
+            // Versi 13: batas saldo bebas pajak bunga.
+            await m.addColumn(accounts, accounts.interestTaxFreeUpTo);
           }
         },
       );

@@ -183,6 +183,7 @@ class BackupSerializer {
         'interestRate': a.interestRate,
         'interestFrequency': a.interestFrequency,
         'interestTaxPercent': a.interestTaxPercent,
+        'interestTaxFreeUpTo': a.interestTaxFreeUpTo,
         'interestSettledUntil': a.interestSettledUntil?.toIso8601String(),
         'isArchived': a.isArchived,
         'createdAt': a.createdAt.toIso8601String(),
@@ -210,6 +211,7 @@ class BackupSerializer {
         interestRate: drift.Value((j['interestRate'] as num?)?.toDouble()),
         interestFrequency: drift.Value(j['interestFrequency'] as String?),
         interestTaxPercent: drift.Value((j['interestTaxPercent'] as num?)?.toDouble()),
+        interestTaxFreeUpTo: drift.Value((j['interestTaxFreeUpTo'] as num?)?.toDouble()),
         interestSettledUntil: drift.Value(j['interestSettledUntil'] == null
             ? null
             : DateTime.parse(j['interestSettledUntil'] as String)),

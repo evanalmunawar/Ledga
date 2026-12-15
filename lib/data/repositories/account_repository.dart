@@ -76,6 +76,7 @@ class AccountRepository {
     double? interestRate,
     String? interestFrequency,
     double? interestTaxPercent,
+    double? interestTaxFreeUpTo,
     DateTime? interestSettledUntil,
   }) async {
     final walletId = _uuid.v4();
@@ -96,6 +97,7 @@ class AccountRepository {
               interestRate: Value(interestRate),
               interestFrequency: Value(interestFrequency),
               interestTaxPercent: Value(interestTaxPercent),
+              interestTaxFreeUpTo: Value(interestTaxFreeUpTo),
               interestSettledUntil: Value(interestSettledUntil),
             ),
           );
@@ -132,6 +134,7 @@ class AccountRepository {
     double? interestRate,
     String? interestFrequency,
     double? interestTaxPercent,
+    double? interestTaxFreeUpTo,
     DateTime? interestSettledUntil,
   }) {
     return _db.into(_db.accounts).insert(
@@ -148,6 +151,7 @@ class AccountRepository {
             interestRate: Value(interestRate),
             interestFrequency: Value(interestFrequency),
             interestTaxPercent: Value(interestTaxPercent),
+            interestTaxFreeUpTo: Value(interestTaxFreeUpTo),
             interestSettledUntil: Value(interestSettledUntil),
           ),
         );
