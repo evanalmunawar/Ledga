@@ -77,6 +77,7 @@ class _AppInitializerState extends ConsumerState<_AppInitializer>
     // tetap otomatis tercatat cair begitu pengguna kembali membuka aplikasi.
     if (state == AppLifecycleState.resumed) {
       ref.read(dividendMaturityCheckerProvider).checkAndMarkMaturedDividends();
+      ref.read(recurringRepositoryProvider).runDue();
       // Kurs otomatis juga dicek ulang saat resume, konsisten dengan
       // dividen -- aman karena refreshIfStale tidak melakukan apa pun
       // jika mode manual atau cache masih segar.
@@ -90,6 +91,7 @@ class _AppInitializerState extends ConsumerState<_AppInitializer>
     // setiap kali aplikasi dibuka (bukan lewat background job, karena
     // aplikasi ini 100% offline tanpa server).
     await ref.read(dividendMaturityCheckerProvider).checkAndMarkMaturedDividends();
+    await ref.read(recurringRepositoryProvider).runDue();
     // Kurs USD->IDR otomatis di-refresh di sini jika mode otomatis aktif
     // dan cache sudah lebih dari 6 jam -- lihat ExchangeRateRepository.staleAfter.
     await ref.read(exchangeRateProvider.notifier).refreshIfStale();

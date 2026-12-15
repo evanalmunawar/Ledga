@@ -188,6 +188,11 @@ class AccountRepository {
             ..where((a) => a.parentAccountId.equals(accountId)))
           .get();
 
+      final removedIds = [accountId, ...pockets.map((p) => p.id)];
+      await (_db.delete(_db.recurringRules)
+            ..where((r) => r.accountId.isIn(removedIds)))
+          .go();
+
       for (final pocket in pockets) {
         await (_db.delete(_db.transactions)
               ..where((t) =>

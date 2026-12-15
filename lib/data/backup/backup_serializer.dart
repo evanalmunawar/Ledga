@@ -28,6 +28,8 @@ class BackupSerializer {
     final dividends = await db.select(db.dividends).get();
     final investmentCashFlows = await db.select(db.investmentCashFlows).get();
 
+    final recurringRules = await db.select(db.recurringRules).get();
+
     return {
       'formatVersion': backupFormatVersion,
       'exportedAt': DateTime.now().toIso8601String(),
@@ -42,6 +44,7 @@ class BackupSerializer {
         'valuationSnapshots': valuationSnapshots.map(_valuationToJson).toList(),
         'dividends': dividends.map(_dividendToJson).toList(),
         'investmentCashFlows': investmentCashFlows.map(_cashFlowToJson).toList(),
+        'recurringRules': recurringRules.map((r) => r.toJson()).toList(),
       },
     };
   }
@@ -73,6 +76,7 @@ class BackupSerializer {
       // Urutan hapus: dari tabel yang paling "bergantung" (punya foreign
       // key ke tabel lain) ke yang paling independen, supaya tidak
       // melanggar foreign key constraint di tengah proses.
+      await db.delete(db.recurringRules).go();
       await db.delete(db.investmentCashFlows).go();
       await db.delete(db.dividends).go();
       await db.delete(db.valuationSnapshots).go();
@@ -112,6 +116,10 @@ class BackupSerializer {
       }
       for (final row in _asList(data['investmentCashFlows'])) {
         await db.into(db.investmentCashFlows).insert(_cashFlowFromJson(row));
+      }
+      // Backup lama tidak punya kunci ini; _asList mengembalikan list kosong.
+      for (final row in _asList(data['recurringRules'])) {
+        await db.into(db.recurringRules).insert(RecurringRule.fromJson(row));
       }
     });
   }

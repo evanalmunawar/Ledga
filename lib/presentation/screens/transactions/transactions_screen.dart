@@ -117,6 +117,22 @@ class TransactionsScreen extends ConsumerWidget {
                           },
                           child: TransactionListItem(
                             transaction: tx,
+                            onTap: () async {
+                              final linked = await ref
+                                  .read(transactionRepositoryProvider)
+                                  .isInvestmentTransfer(tx);
+                              if (!context.mounted) return;
+                              if (linked) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                        'Transfer akun investasi belum bisa diedit.'),
+                                  ),
+                                );
+                                return;
+                              }
+                              showAddTransactionSheet(context, existing: tx);
+                            },
                             account: account.isEmpty ? null : account.first,
                             category: category.isEmpty ? null : category.first,
                           ),

@@ -23,12 +23,13 @@ part 'app_database.g.dart';
   ValuationSnapshots,
   Dividends,
   InvestmentCashFlows,
+  RecurringRules,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -84,6 +85,10 @@ class AppDatabase extends _$AppDatabase {
             // otomatis untuk dompet yang sudah ada.
             await m.addColumn(accounts, accounts.usesPockets);
             await m.addColumn(accounts, accounts.isMainPocket);
+          }
+          if (from < 7) {
+            // Versi 7: transaksi berulang.
+            await m.createTable(recurringRules);
           }
         },
       );

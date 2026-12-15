@@ -1,7 +1,9 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/icon_mapper.dart';
 import '../../providers/data_providers.dart';
@@ -13,19 +15,25 @@ import '../../providers/repository_providers.dart';
 Future<void> showAddTransactionSheet(
   BuildContext context, {
   String initialType = 'expense',
+  LedgerEntry? existing,
 }) {
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (context) => _AddTransactionSheet(initialType: initialType),
+    builder: (context) => _AddTransactionSheet(
+      initialType: existing?.type ?? initialType,
+      existing: existing,
+    ),
   );
 }
 
 class _AddTransactionSheet extends ConsumerStatefulWidget {
   final String initialType;
 
-  const _AddTransactionSheet({required this.initialType});
+  final LedgerEntry? existing;
+
+  const _AddTransactionSheet({required this.initialType, this.existing});
 
   @override
   ConsumerState<_AddTransactionSheet> createState() =>
@@ -47,6 +55,16 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
   void initState() {
     super.initState();
     _type = widget.initialType;
+    final tx = widget.existing;
+    if (tx != null) {
+      _amountController.text = tx.amount == tx.amount.roundToDouble()
+          ? tx.amount.toStringAsFixed(0)
+          : tx.amount.toString();
+      _noteController.text = tx.note;
+      _selectedAccountId = tx.accountId;
+      _selectedCategoryId = tx.categoryId;
+      _selectedDate = tx.date;
+    }
   }
 
   @override
@@ -81,6 +99,23 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
 
     final amount =
         double.tryParse(_amountController.text.replaceAll(',', '.')) ?? 0;
+
+    final existing = widget.existing;
+    if (existing != null) {
+      final isTransfer = _type == 'transfer';
+      await ref.read(transactionRepositoryProvider).updateTransaction(
+            existing.copyWith(
+              type: _type,
+              amount: amount,
+              accountId: _selectedAccountId!,
+              categoryId: Value(isTransfer ? null : _selectedCategoryId),
+              note: _noteController.text.trim(),
+              date: _selectedDate,
+            ),
+          );
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
 
     await ref.read(transactionRepositoryProvider).addTransaction(
           type: _type,
@@ -145,6 +180,9 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                 const SizedBox(height: 16),
 
                 // Pilihan tipe: pengeluaran / pemasukan
+                if (_type == 'transfer')
+                  Text('Edit transfer', style: Theme.of(context).textTheme.titleMedium)
+                else
                 SegmentedButton<String>(
                   segments: const [
                     ButtonSegment(
@@ -175,7 +213,10 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                   style: Theme.of(context).textTheme.headlineSmall,
                   decoration: const InputDecoration(
                     labelText: 'Jumlah',
-                    prefixText: 'Rp ',
+                    prefixText: allAccounts.any((a) =>
+                            a.id == _selectedAccountId && a.currency == 'USD')
+                        ? 'US\$ '
+                        : 'Rp ',
                     border: OutlineInputBorder(),
                   ),
                   validator: (value) {
@@ -190,6 +231,7 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                 ),
                 const SizedBox(height: 16),
 
+                if (_type != 'transfer') ...[
                 Text('Akun', style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: 8),
                 if (transactableAccounts.isEmpty)
@@ -257,6 +299,7 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                   error: (e, st) => Text('Gagal memuat kategori: $e'),
                 ),
                 const SizedBox(height: 16),
+                ],
 
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -283,7 +326,9 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                     style: FilledButton.styleFrom(
                       backgroundColor: _type == 'expense'
                           ? AppColors.expense
-                          : AppColors.income,
+                          : _type == 'income'
+                              ? AppColors.income
+                              : null,
                     ),
                     onPressed: _isSaving ? null : _save,
                     child: _isSaving

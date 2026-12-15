@@ -126,6 +126,8 @@ class CategoryRepository {
     await _db.transaction(() async {
       await (_db.update(_db.transactions)..where((t) => t.categoryId.equals(id)))
           .write(const TransactionsCompanion(categoryId: Value(null)));
+      await (_db.update(_db.recurringRules)..where((r) => r.categoryId.equals(id)))
+          .write(const RecurringRulesCompanion(categoryId: Value(null)));
       await (_db.delete(_db.categories)..where((c) => c.id.equals(id))).go();
     });
   }

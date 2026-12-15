@@ -8,6 +8,7 @@ import '../../providers/exchange_rate_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../backup/backup_screen.dart';
 import '../exchange_rate/exchange_rate_screen.dart';
+import '../recurring/recurring_screen.dart';
 import 'manage_categories_screen.dart';
 
 /// Layar pengaturan: tema aplikasi, kurs mata uang manual, dan info lainnya.
@@ -69,6 +70,17 @@ class SettingsScreen extends ConsumerWidget {
                   MaterialPageRoute(
                     builder: (context) => const ManageCategoriesScreen(),
                   ),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.event_repeat_outlined),
+              title: const Text('Transaksi Berulang'),
+              subtitle: const Text('Gaji, kos, internet, langganan'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const RecurringScreen()),
                 );
               },
             ),

@@ -53,6 +53,17 @@ class TransactionRepository {
         );
   }
 
+  /// True jika transaksi ini pasangan dari arus kas akun investasi.
+  /// Mengeditnya sendirian akan membuat saldo kedua sisi tidak cocok.
+  Future<bool> isInvestmentTransfer(LedgerEntry tx) async {
+    final rows = await (_db.select(_db.investmentCashFlows)
+          ..where((c) => c.relatedAccountId.equals(tx.accountId))
+          ..where((c) => c.amount.equals(tx.amount))
+          ..where((c) => c.date.equals(tx.date)))
+        .get();
+    return rows.isNotEmpty;
+  }
+
   Future<void> deleteTransaction(String id) {
     return (_db.delete(_db.transactions)..where((t) => t.id.equals(id))).go();
   }

@@ -294,6 +294,31 @@ class InvestmentCashFlows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Template transaksi yang dicatat otomatis secara berkala.
+@DataClassName('RecurringRule')
+class RecurringRules extends Table {
+  TextColumn get id => text()();
+
+  /// income | expense
+  TextColumn get type => text()();
+  RealColumn get amount => real()();
+  TextColumn get accountId => text().references(Accounts, #id)();
+  TextColumn get categoryId => text().nullable().references(Categories, #id)();
+  TextColumn get note => text().withDefault(const Constant(''))();
+
+  /// weekly | monthly | yearly
+  TextColumn get frequency => text()();
+  DateTimeColumn get nextDate => dateTime()();
+
+  /// Tanggal asli (1-31), supaya jadwal tanggal 31 tidak bergeser permanen
+  /// setelah melewati bulan yang lebih pendek.
+  IntColumn get anchorDay => integer()();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Tabel transaksi utama: pemasukan, pengeluaran, dan transfer antar akun.
 ///
 /// Nama kelas data digenerate dengan nama `LedgerEntry` (bukan nama

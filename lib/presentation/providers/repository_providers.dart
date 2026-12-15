@@ -7,9 +7,17 @@ import '../../data/repositories/dividend_maturity_checker.dart';
 import '../../data/repositories/holding_repository.dart';
 import '../../data/repositories/investment_account_repository.dart';
 import '../../data/repositories/investment_transfer_service.dart';
+import '../../data/repositories/recurring_repository.dart';
 import '../../data/repositories/transaction_repository.dart';
 import '../../data/repositories/universal_transfer_service.dart';
 import 'database_provider.dart';
+
+final recurringRepositoryProvider = Provider<RecurringRepository>((ref) {
+  return RecurringRepository(
+    ref.watch(databaseProvider),
+    ref.watch(transactionRepositoryProvider),
+  );
+});
 
 final accountRepositoryProvider = Provider<AccountRepository>((ref) {
   return AccountRepository(ref.watch(databaseProvider));

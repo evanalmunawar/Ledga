@@ -7,6 +7,7 @@ import '../../providers/data_providers.dart';
 import '../../widgets/balance_summary_card.dart';
 import '../../widgets/transaction_list_item.dart';
 import '../exchange_rate/exchange_rate_screen.dart';
+import '../reports/reports_screen.dart';
 import '../transactions/add_transaction_sheet.dart';
 
 /// Layar beranda: menampilkan ringkasan saldo dan transaksi terbaru.
@@ -27,6 +28,15 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text(AppConstants.appName),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.pie_chart_outline),
+            tooltip: 'Laporan',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ReportsScreen()),
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: RefreshIndicator(
