@@ -9,6 +9,7 @@ import '../../providers/theme_provider.dart';
 import '../backup/backup_screen.dart';
 import '../exchange_rate/exchange_rate_screen.dart';
 import '../budgets/budgets_screen.dart';
+import '../calculator/calculator_screen.dart';
 import '../debts/debts_screen.dart';
 import '../goals/goals_screen.dart';
 import '../recurring/recurring_screen.dart';
@@ -84,6 +85,17 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const BudgetsScreen()),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.calculate_outlined),
+              title: const Text('Kalkulator'),
+              subtitle: const Text('Proyeksi investasi, bunga, dan pajak'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CalculatorScreen()),
                 );
               },
             ),

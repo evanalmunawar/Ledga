@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../providers/investment_providers.dart';
 import '../../providers/repository_providers.dart';
+import '../calculator/calculator_screen.dart';
 import 'add_investment_account_sheet.dart';
 import 'investment_account_detail_screen.dart';
 
@@ -20,6 +21,15 @@ class InvestmentsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Investasi'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.calculate_outlined),
+            tooltip: 'Kalkulator',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CalculatorScreen()),
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: accountsAsync.when(

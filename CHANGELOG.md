@@ -5,6 +5,7 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Kalkulator keuangan (Pengaturan dan layar Investasi): proyeksi investasi dengan setoran bulanan, inflasi, dan pajak; simulasi bunga tabungan/deposito (harian/bulanan/tahunan, majemuk atau ditarik, pajak dengan batas bebas pajak); kalkulator pajak final (bunga, jual saham, dividen, obligasi, tarif sendiri)
 - Bunga otomatis pada dompet/Kantong selain kas/tunai: bunga per tahun, cair harian/bulanan/tahunan, pajak bunga opsional; dicatat sebagai pemasukan kategori Bunga, tetap bisa dicatat manual. Skema database naik ke versi 12
 - Batas saldo bebas pajak bunga per akun/Kantong (pajak hanya dipotong dari bunga hari saat saldo di atas batas). Skema database naik ke versi 13
 - Target tabungan: progres dari saldo dompet/Kantong yang ditautkan atau dari setoran manual, tenggat opsional dengan perkiraan setoran per bulan; ikut backup. Skema database naik ke versi 11
