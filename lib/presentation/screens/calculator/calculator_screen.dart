@@ -556,7 +556,7 @@ class _TaxTabState extends State<_TaxTab> {
           _resultCard(context, [
             _row('Jumlah bruto', _rp(amount!)),
             _row('Pajak', '-${_rp(tax)}', bold: true, color: AppColors.expense),
-            _row('Diterima bersih', _rp(amount! - tax), bold: true),
+            _row('Diterima bersih', _rp(amount - tax), bold: true),
           ]),
         _note(
           context,
