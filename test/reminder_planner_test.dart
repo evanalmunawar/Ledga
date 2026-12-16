@@ -90,4 +90,62 @@ void main() {
       expect(plans.first.when, DateTime(2027, 3, 10, 9));
     });
   });
+
+  group('pengingat utang', () {
+    List<PlannedNotification> plan(DateTime now, {bool owedByMe = true, String kind = 'formal'}) =>
+        planDebtReminders(
+          now: now,
+          baseId: 500000,
+          debtId: 'd1',
+          name: 'Bank ABC',
+          owedByMe: owedByMe,
+          kind: kind,
+          dueDate: DateTime(2027, 5, 10),
+          amount: 1250000,
+          hour: 9,
+          minute: 0,
+        );
+
+    test('H-1, hari H, lalu harian bila terlambat', () {
+      final plans = plan(DateTime(2027, 5, 1));
+      expect(plans.first.when, DateTime(2027, 5, 9, 9));
+      expect(plans[1].when, DateTime(2027, 5, 10, 9));
+      expect(plans.length, 7);
+      expect(plans.first.title, 'Cicilan jatuh tempo besok');
+      expect(plans[1].body, contains('Rp1.250.000'));
+      expect(plans.last.title, 'Cicilan terlambat');
+      expect(plans.map((p) => p.id).toSet().length, plans.length);
+    });
+
+    test('yang sudah lewat dilewati', () {
+      final plans = plan(DateTime(2027, 5, 10, 12));
+      expect(plans.first.when, DateTime(2027, 5, 11, 9));
+    });
+
+    test('piutang memakai kata menagih', () {
+      final plans = plan(DateTime(2027, 5, 1), owedByMe: false, kind: 'personal');
+      expect(plans.first.title, 'Besok saatnya menagih');
+      expect(plans.first.body, contains('berutang'));
+    });
+  });
+
+  test('format rupiah sederhana', () {
+    expect(formatRupiahPlain(1500000), 'Rp1.500.000');
+    expect(formatRupiahPlain(999), 'Rp999');
+    expect(formatRupiahPlain(0), 'Rp0');
+  });
+
+  group('peringatan anggaran', () {
+    test('mencapai 80% dan 100% sekali saja', () {
+      expect(budgetAlertLevel(limit: 1000, before: 700, after: 800), 80);
+      expect(budgetAlertLevel(limit: 1000, before: 800, after: 900), 0);
+      expect(budgetAlertLevel(limit: 1000, before: 900, after: 1000), 100);
+      expect(budgetAlertLevel(limit: 1000, before: 1000, after: 1200), 0);
+    });
+
+    test('lompat langsung melewati 100% melaporkan 100', () {
+      expect(budgetAlertLevel(limit: 1000, before: 500, after: 1500), 100);
+      expect(budgetAlertLevel(limit: 0, before: 0, after: 10), 0);
+    });
+  });
 }

@@ -10,6 +10,7 @@ import '../../providers/data_providers.dart';
 import '../../providers/exchange_rate_provider.dart';
 import '../../providers/finance_providers.dart';
 import '../../widgets/budget_progress_tile.dart';
+import '../export/export_report_screen.dart';
 
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
@@ -81,7 +82,18 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         () => _month = DateTime(_month.year, _month.month + delta));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Laporan')),
+      appBar: AppBar(
+        title: const Text('Laporan'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.download_outlined),
+            tooltip: 'Ekspor laporan',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ExportReportScreen()),
+            ),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

@@ -91,15 +91,45 @@ class NotificationService {
     }
   }
 
+  /// Menampilkan notifikasi sekarang juga (mis. peringatan anggaran).
+  Future<void> showNow({
+    required int id,
+    required String title,
+    required String body,
+    String channel = 'budget',
+  }) async {
+    if (!_ready) return;
+    try {
+      await _plugin.show(
+        id,
+        title,
+        body,
+        _details(PlannedNotification(
+          id: id,
+          when: DateTime.now(),
+          title: title,
+          body: body,
+          payload: channel,
+          channel: channel,
+        )),
+      );
+    } catch (_) {}
+  }
+
+  static const _channels = <String, List<String>>{
+    'tax': ['tax_reminder', 'Pengingat pajak', 'Pengingat jatuh tempo pajak dan kewajiban lain'],
+    'backup': ['backup_reminder', 'Pengingat backup', 'Pengingat untuk membackup data Ledga'],
+    'debt': ['debt_reminder', 'Pengingat cicilan & utang', 'Pengingat jatuh tempo cicilan, utang, dan piutang'],
+    'budget': ['budget_alert', 'Peringatan anggaran', 'Peringatan saat pengeluaran mendekati atau melewati anggaran'],
+  };
+
   NotificationDetails _details(PlannedNotification p) {
-    final isTax = p.channel == 'tax';
+    final channel = _channels[p.channel] ?? _channels['backup']!;
     return NotificationDetails(
       android: AndroidNotificationDetails(
-        isTax ? 'tax_reminder' : 'backup_reminder',
-        isTax ? 'Pengingat pajak' : 'Pengingat backup',
-        channelDescription: isTax
-            ? 'Pengingat jatuh tempo pajak dan kewajiban lain'
-            : 'Pengingat untuk membackup data Ledga',
+        channel[0],
+        channel[1],
+        channelDescription: channel[2],
         importance: Importance.high,
         priority: Priority.high,
         icon: 'ic_stat_notify',

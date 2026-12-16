@@ -523,3 +523,17 @@ class TaxReminders extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Snapshot harian kekayaan bersih (untuk grafik tren). Satu baris per hari;
+/// dicatat otomatis saat aplikasi dipakai, jadi grafik terbentuk seiring waktu.
+@DataClassName('NetWorthSnapshot')
+class NetWorthSnapshots extends Table {
+  /// Format yyyy-MM-dd.
+  TextColumn get day => text()();
+  RealColumn get assets => real()();
+  RealColumn get liabilities => real()();
+  RealColumn get netWorth => real()();
+
+  @override
+  Set<Column> get primaryKey => {day};
+}

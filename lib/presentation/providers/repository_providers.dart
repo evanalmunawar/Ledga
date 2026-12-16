@@ -15,6 +15,7 @@ import '../../data/repositories/holding_repository.dart';
 import '../../data/repositories/investment_account_repository.dart';
 import '../../data/repositories/investment_transfer_service.dart';
 import '../../data/repositories/recurring_repository.dart';
+import '../../data/repositories/net_worth_repository.dart';
 import '../../data/repositories/tax_reminder_repository.dart';
 import '../../data/repositories/transaction_detail_repository.dart';
 import '../../data/repositories/transaction_repository.dart';
@@ -31,6 +32,10 @@ final interestServiceProvider = Provider<InterestService>((ref) {
     ref.watch(databaseProvider),
     ref.watch(transactionRepositoryProvider),
   );
+});
+
+final netWorthRepositoryProvider = Provider<NetWorthRepository>((ref) {
+  return NetWorthRepository(ref.watch(databaseProvider));
 });
 
 final notificationServiceProvider = Provider<NotificationService>((ref) {
@@ -50,6 +55,7 @@ final reminderCoordinatorProvider = Provider<ReminderCoordinator>((ref) {
     ref.watch(notificationServiceProvider),
     ref.watch(reminderSettingsProvider),
     ref.watch(taxReminderRepositoryProvider),
+    ref.watch(databaseProvider),
   );
 });
 

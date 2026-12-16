@@ -8,6 +8,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/icon_mapper.dart';
 import '../../../data/repositories/transaction_detail_repository.dart';
+import '../../providers/budget_alert.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 
@@ -294,6 +295,16 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
       return;
     }
 
+    // Anggaran bersifat opsional; dicek sebelum simpan, dinotifikasi sesudahnya.
+    final budgetCheck = _type == 'expense'
+        ? captureBudgetCheck(
+            ref,
+            categoryId: _selectedCategoryId,
+            accountId: _selectedAccountId!,
+            amount: amount,
+            date: _selectedDate,
+          )
+        : null;
     final newId = const Uuid().v4();
     await ref.read(transactionRepositoryProvider).addTransaction(
           id: newId,
@@ -305,6 +316,7 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
           date: _selectedDate,
         );
     await detailRepo.save(newId, _buildDetail());
+    if (budgetCheck != null) await notifyBudgetAlert(ref, budgetCheck);
 
     if (mounted) {
       Navigator.of(context).pop();

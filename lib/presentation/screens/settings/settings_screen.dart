@@ -13,6 +13,8 @@ import '../calculator/calculator_screen.dart';
 import '../debts/debts_screen.dart';
 import '../goals/goals_screen.dart';
 import '../recurring/recurring_screen.dart';
+import '../export/export_report_screen.dart';
+import '../reminders/auto_reminders_screen.dart';
 import '../reminders/backup_reminder_screen.dart';
 import '../security/app_lock_settings_screen.dart';
 import '../../providers/app_lock_provider.dart';
@@ -185,6 +187,17 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.event_available_outlined),
+              title: const Text('Pengingat Cicilan & Anggaran'),
+              subtitle: const Text('Jatuh tempo cicilan/utang dan batas anggaran'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AutoRemindersScreen()),
+                );
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.notifications_active_outlined),
               title: const Text('Pengingat Pajak'),
               subtitle: const Text('Pajak kendaraan, PBB, lapor SPT, dll.'),
@@ -197,6 +210,17 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const Divider(),
             const _SectionHeader(title: 'Data'),
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: const Text('Ekspor Laporan'),
+              subtitle: const Text('Ringkasan dan transaksi ke PDF atau CSV'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ExportReportScreen()),
+                );
+              },
+            ),
             ListTile(
               leading: const Icon(Icons.import_export_outlined),
               title: const Text('Export & Import Data'),

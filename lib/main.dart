@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
 import 'presentation/providers/exchange_rate_provider.dart';
+import 'presentation/providers/net_worth_providers.dart';
 import 'presentation/providers/repository_providers.dart';
 import 'presentation/providers/theme_provider.dart';
 import 'presentation/screens/root_screen.dart';
@@ -59,17 +62,34 @@ class _AppInitializer extends ConsumerStatefulWidget {
 class _AppInitializerState extends ConsumerState<_AppInitializer>
     with WidgetsBindingObserver {
   late final Future<void> _initFuture;
+  Timer? _snapshotTimer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _initFuture = _initialize();
+
+    // Mencatat snapshot kekayaan bersih harian (untuk grafik tren). Hanya
+    // dicatat saat semua data sudah selesai dimuat, dan ditunda sebentar
+    // supaya perubahan beruntun tidak menulis berkali-kali.
+    ref.listenManual(netWorthProvider, (previous, next) {
+      if (!next.complete) return;
+      _snapshotTimer?.cancel();
+      _snapshotTimer = Timer(const Duration(seconds: 3), () {
+        ref.read(netWorthRepositoryProvider).record(
+              DateTime.now(),
+              assets: next.assets,
+              liabilities: next.debts,
+            );
+      });
+    }, fireImmediately: true);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _snapshotTimer?.cancel();
     super.dispose();
   }
 

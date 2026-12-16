@@ -11,6 +11,14 @@ class ReminderConfig {
   final int taxHour;
   final int taxMinute;
 
+  /// Pengingat cicilan/utang/piutang jatuh tempo.
+  final bool debtRemindersEnabled;
+
+  /// Peringatan saat pengeluaran mencapai 80% / 100% anggaran kategori.
+  final bool budgetAlertsEnabled;
+  final int autoHour;
+  final int autoMinute;
+
   const ReminderConfig({
     this.backupEnabled = false,
     this.backupIntervalDays = 7,
@@ -20,6 +28,10 @@ class ReminderConfig {
     this.lastBackupAt,
     this.taxHour = 9,
     this.taxMinute = 0,
+    this.debtRemindersEnabled = false,
+    this.budgetAlertsEnabled = false,
+    this.autoHour = 9,
+    this.autoMinute = 0,
   });
 }
 
@@ -32,6 +44,10 @@ class ReminderSettings {
   static const _kLastBackupAt = 'reminder_last_backup_at';
   static const _kTaxHour = 'reminder_tax_hour';
   static const _kTaxMinute = 'reminder_tax_minute';
+  static const _kDebtEnabled = 'reminder_debt_enabled';
+  static const _kBudgetEnabled = 'reminder_budget_enabled';
+  static const _kAutoHour = 'reminder_auto_hour';
+  static const _kAutoMinute = 'reminder_auto_minute';
 
   DateTime? _date(String? s) => s == null ? null : DateTime.tryParse(s);
 
@@ -46,6 +62,10 @@ class ReminderSettings {
       lastBackupAt: _date(p.getString(_kLastBackupAt)),
       taxHour: p.getInt(_kTaxHour) ?? 9,
       taxMinute: p.getInt(_kTaxMinute) ?? 0,
+      debtRemindersEnabled: p.getBool(_kDebtEnabled) ?? false,
+      budgetAlertsEnabled: p.getBool(_kBudgetEnabled) ?? false,
+      autoHour: p.getInt(_kAutoHour) ?? 9,
+      autoMinute: p.getInt(_kAutoMinute) ?? 0,
     );
   }
 
@@ -71,6 +91,19 @@ class ReminderSettings {
     final p = await SharedPreferences.getInstance();
     await p.setInt(_kTaxHour, hour);
     await p.setInt(_kTaxMinute, minute);
+  }
+
+  Future<void> setAuto({
+    required bool debtReminders,
+    required bool budgetAlerts,
+    required int hour,
+    required int minute,
+  }) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setBool(_kDebtEnabled, debtReminders);
+    await p.setBool(_kBudgetEnabled, budgetAlerts);
+    await p.setInt(_kAutoHour, hour);
+    await p.setInt(_kAutoMinute, minute);
   }
 
   /// Dicatat setiap backup berhasil disimpan.

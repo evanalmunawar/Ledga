@@ -151,3 +151,92 @@ List<PlannedNotification> planTaxReminder({
   }
   return out;
 }
+
+
+/// Format rupiah sederhana tanpa intl: 1500000 -> "Rp1.500.000".
+String formatRupiahPlain(double value) {
+  final negative = value < 0;
+  final digits = value.abs().round().toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('.');
+    buffer.write(digits[i]);
+  }
+  return '${negative ? '-' : ''}Rp$buffer';
+}
+
+/// Pengingat satu utang/piutang/cicilan.
+///
+/// [kind]: 'formal' (cicilan bank/pinjol) atau 'personal'. [owedByMe] true
+/// jika kamu yang berutang. Notifikasi: H-1 (jika masih di depan), hari H,
+/// lalu harian selama [overdueDays] hari jika belum lunas. Dijadwal ulang
+/// tiap aplikasi dibuka.
+///
+/// ID = [baseId] + 0 (H-1), 1 (hari H), 2.. (terlambat hari ke-n).
+/// [baseId] harus berjarak minimal 10 antar utang.
+List<PlannedNotification> planDebtReminders({
+  required DateTime now,
+  required int baseId,
+  required String debtId,
+  required String name,
+  required bool owedByMe,
+  required String kind,
+  required DateTime dueDate,
+  required double amount,
+  required int hour,
+  required int minute,
+  int overdueDays = 5,
+}) {
+  final due = DateTime(dueDate.year, dueDate.month, dueDate.day);
+  final amountText = formatRupiahPlain(amount);
+  final dateText = formatReminderDate(due);
+
+  String titleFor(String phase) {
+    if (!owedByMe) {
+      return phase == 'pre' ? 'Besok saatnya menagih' : (phase == 'due' ? 'Saatnya menagih' : 'Piutang belum dibayar');
+    }
+    final what = kind == 'formal' ? 'Cicilan' : 'Utang';
+    return phase == 'pre' ? '$what jatuh tempo besok' : (phase == 'due' ? '$what jatuh tempo hari ini' : '$what terlambat');
+  }
+
+  String bodyFor() {
+    if (!owedByMe) return '$name berutang $amountText (batas $dateText).';
+    return kind == 'formal'
+        ? '$name: $amountText (jatuh tempo $dateText).'
+        : 'Bayar utang ke $name: $amountText (batas $dateText).';
+  }
+
+  final out = <PlannedNotification>[];
+  void add(int slot, DateTime when, String phase) {
+    if (!when.isAfter(now)) return;
+    out.add(PlannedNotification(
+      id: baseId + slot,
+      when: when,
+      title: titleFor(phase),
+      body: bodyFor(),
+      payload: 'debt:$debtId',
+      channel: 'debt',
+    ));
+  }
+
+  add(0, _at(DateTime(due.year, due.month, due.day - 1), hour, minute), 'pre');
+  add(1, _at(due, hour, minute), 'due');
+  for (var i = 1; i <= overdueDays; i++) {
+    add(1 + i, _at(DateTime(due.year, due.month, due.day + i), hour, minute), 'late');
+  }
+  return out;
+}
+
+/// Tingkat peringatan anggaran yang baru terlewati oleh pengeluaran baru:
+/// 100 (anggaran habis/terlampaui), 80 (hampir habis), atau 0 (tidak ada).
+/// Hanya melaporkan saat ambang BARU saja terlewati ([before] belum, [after] sudah).
+int budgetAlertLevel({
+  required double limit,
+  required double before,
+  required double after,
+}) {
+  if (limit <= 0) return 0;
+  if (before < limit && after >= limit) return 100;
+  if (before < limit * 0.8 && after >= limit * 0.8) return 80;
+  return 0;
+}

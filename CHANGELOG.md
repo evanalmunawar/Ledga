@@ -5,6 +5,9 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Pengingat cicilan, utang, dan piutang: notifikasi H-1, hari H, dan harian bila terlambat; peringatan saat pengeluaran mencapai 80% dan 100% anggaran kategori (opsional, tiap-tiap bisa dimatikan)
+- Kekayaan bersih: total aset (dompet, investasi, piutang) dikurangi utang, dengan grafik tren dari snapshot harian otomatis. Skema database naik ke versi 15
+- Ekspor laporan ke PDF (ringkasan, per kategori, daftar transaksi) dan CSV (semua transaksi dengan detail, pemisah koma atau titik koma), per bulan/tahun/semua
 - Kunci aplikasi: PIN 6 digit (disimpan sebagai hash PBKDF2 + salt) dengan opsi buka memakai sidik jari/biometrik, kunci otomatis saat di background (langsung/1/5/15 menit), penguncian sementara setelah 5 kali salah PIN, dan penutup tampilan di daftar aplikasi terbaru. Pengaturan kunci tersimpan di perangkat dan tidak ikut backup
 - Pengingat backup: notifikasi berkala (7/14/30 hari, jam bisa diatur) yang diulang harian sampai backup dilakukan; backup yang berhasil menggeser jadwal otomatis
 - Pengingat pajak: pengingat buatan pengguna (pajak kendaraan, PBB, lapor SPT, dll.) dengan H-n, notifikasi tiap 3 jam mulai hari H sampai ditandai Selesai (juga lewat tombol di notifikasi), opsi ulang tahunan; ikut backup. Skema database naik ke versi 14

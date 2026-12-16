@@ -35,6 +35,7 @@ class BackupSerializer {
     final savingsGoals = await db.select(db.savingsGoals).get();
     final goalContributions = await db.select(db.goalContributions).get();
     final taxReminders = await db.select(db.taxReminders).get();
+    final netWorthSnapshots = await db.select(db.netWorthSnapshots).get();
     final debtPayments = await db.select(db.debtPayments).get();
 
     return {
@@ -58,6 +59,7 @@ class BackupSerializer {
         'savingsGoals': savingsGoals.map((r) => r.toJson()).toList(),
         'goalContributions': goalContributions.map((r) => r.toJson()).toList(),
         'taxReminders': taxReminders.map((r) => r.toJson()).toList(),
+        'netWorthSnapshots': netWorthSnapshots.map((r) => r.toJson()).toList(),
         'debtPayments': debtPayments.map((r) => r.toJson()).toList(),
       },
     };
@@ -90,6 +92,7 @@ class BackupSerializer {
       // Urutan hapus: dari tabel yang paling "bergantung" (punya foreign
       // key ke tabel lain) ke yang paling independen, supaya tidak
       // melanggar foreign key constraint di tengah proses.
+      await db.delete(db.netWorthSnapshots).go();
       await db.delete(db.taxReminders).go();
       await db.delete(db.goalContributions).go();
       await db.delete(db.savingsGoals).go();
@@ -148,6 +151,9 @@ class BackupSerializer {
       }
       for (final row in _asList(data['budgets'])) {
         await db.into(db.budgets).insert(Budget.fromJson(row));
+      }
+      for (final row in _asList(data['netWorthSnapshots'])) {
+        await db.into(db.netWorthSnapshots).insert(NetWorthSnapshot.fromJson(row));
       }
       for (final row in _asList(data['taxReminders'])) {
         await db.into(db.taxReminders).insert(TaxReminder.fromJson(row));

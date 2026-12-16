@@ -31,12 +31,13 @@ part 'app_database.g.dart';
   SavingsGoals,
   GoalContributions,
   TaxReminders,
+  NetWorthSnapshots,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -131,6 +132,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 14) {
             // Versi 14: pengingat pajak.
             await m.createTable(taxReminders);
+          }
+          if (from < 15) {
+            // Versi 15: riwayat snapshot kekayaan bersih.
+            await m.createTable(netWorthSnapshots);
           }
         },
       );
