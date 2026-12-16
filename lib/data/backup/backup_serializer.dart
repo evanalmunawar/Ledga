@@ -20,7 +20,8 @@ const int backupFormatVersion = 1;
 class BackupSerializer {
   /// Mengambil seluruh data dari [db] dan menyusunnya menjadi satu Map
   /// yang siap di-encode sebagai JSON.
-  Future<Map<String, dynamic>> exportToJson(AppDatabase db) async {
+  Future<Map<String, dynamic>> exportToJson(AppDatabase db,
+      {bool includeMedia = true}) async {
     final accounts = await db.select(db.accounts).get();
     final categories = await db.select(db.categories).get();
     final transactions = await db.select(db.transactions).get();
@@ -62,6 +63,7 @@ class BackupSerializer {
         'savingsGoals': savingsGoals.map((r) => r.toJson()).toList(),
         'goalContributions': goalContributions.map((r) => r.toJson()).toList(),
         'taxReminders': taxReminders.map((r) => r.toJson()).toList(),
+        if (includeMedia)
         'receipts': await ReceiptStore.export(
             (await db.select(db.transactions).get()).map((t) => t.id)),
         'cardInfo': await CardInfoStore.load(),

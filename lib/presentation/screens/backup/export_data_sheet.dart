@@ -35,6 +35,7 @@ class _ExportDataSheetState extends ConsumerState<_ExportDataSheet> {
 
   bool _useEncryption = true;
   bool _obscurePassword = true;
+  bool _includeMedia = true;
   bool _isProcessing = false;
 
   @override
@@ -59,9 +60,10 @@ class _ExportDataSheetState extends ConsumerState<_ExportDataSheet> {
       final BackupExportResult result;
 
       if (_useEncryption) {
-        result = await repo.exportEncrypted(password: _passwordController.text);
+        result = await repo.exportEncrypted(
+            password: _passwordController.text, includeMedia: _includeMedia);
       } else {
-        result = await repo.exportPlain();
+        result = await repo.exportPlain(includeMedia: _includeMedia);
       }
 
       // Parameter `bytes` WAJIB disertakan di sini: di Android/iOS,
@@ -204,6 +206,15 @@ class _ExportDataSheetState extends ConsumerState<_ExportDataSheet> {
                 Text('Export Data', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 20),
 
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _includeMedia,
+                  onChanged: (value) => setState(() => _includeMedia = value),
+                  title: const Text('Sertakan media (foto struk)'),
+                  subtitle: Text(_includeMedia
+                      ? 'Lengkap, tapi ukuran file lebih besar.'
+                      : 'File lebih kecil, foto struk tidak ikut dicadangkan.'),
+                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: _useEncryption,

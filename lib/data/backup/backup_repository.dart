@@ -41,8 +41,8 @@ class BackupRepository {
   /// Menyiapkan seluruh data sebagai bytes JSON TANPA enkripsi -- file apa
   /// adanya bisa dibuka/dibaca oleh siapa pun yang memilikinya. Bytes ini
   /// yang kemudian diserahkan ke file picker untuk disimpan pengguna.
-  Future<BackupExportResult> exportPlain() async {
-    final json = await _serializer.exportToJson(_db);
+  Future<BackupExportResult> exportPlain({bool includeMedia = true}) async {
+    final json = await _serializer.exportToJson(_db, includeMedia: includeMedia);
     final wrapped = {
       ...json,
       'encrypted': false,
@@ -56,8 +56,9 @@ class BackupRepository {
   /// dan dikembalikan lewat [BackupExportResult.recoveryCode] -- UI WAJIB
   /// menampilkan ini ke pengguna sekali saat itu juga dan mengingatkan
   /// untuk disimpan baik-baik, karena tidak bisa ditampilkan ulang setelahnya.
-  Future<BackupExportResult> exportEncrypted({required String password}) async {
-    final json = await _serializer.exportToJson(_db);
+  Future<BackupExportResult> exportEncrypted(
+      {required String password, bool includeMedia = true}) async {
+    final json = await _serializer.exportToJson(_db, includeMedia: includeMedia);
     final plainBytes = utf8.encode(jsonEncode(json));
 
     final recoveryCode = _crypto.generateRecoveryCode();
