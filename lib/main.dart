@@ -1,3 +1,7 @@
+import 'data/backup/auto_backup.dart';
+import 'presentation/screens/onboarding_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'presentation/providers/database_provider.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -100,6 +104,7 @@ class _AppInitializerState extends ConsumerState<_AppInitializer>
     // terjadwal yang tanggalnya tiba selagi aplikasi sedang di-background
     // tetap otomatis tercatat cair begitu pengguna kembali membuka aplikasi.
     if (state == AppLifecycleState.resumed) {
+      _autoBackup();
       ref.read(dividendMaturityCheckerProvider).checkAndMarkMaturedDividends();
       ref
           .read(recurringRepositoryProvider)
@@ -115,7 +120,21 @@ class _AppInitializerState extends ConsumerState<_AppInitializer>
     }
   }
 
+  bool _onboarding = false;
+
+  void _autoBackup() {
+    AutoBackup.run(ref.read(backupRepositoryProvider)).then((done) async {
+      if (!done) return;
+      await ref.read(reminderSettingsProvider).markBackupDone();
+      ref.read(reminderCoordinatorProvider).reschedule();
+    }).catchError((Object e) => debugPrint('Backup otomatis gagal: $e'));
+  }
+
   Future<void> _initialize() async {
+    final prefs = await SharedPreferences.getInstance();
+    final db = ref.read(databaseProvider);
+    _onboarding = !(prefs.getBool('onboarding_done') ?? false) &&
+        (await db.select(db.accounts).get()).isEmpty;
     await ref.read(categoryRepositoryProvider).seedDefaultCategoriesIfEmpty();
     // Notifikasi pengingat: siapkan plugin lalu susun ulang jadwal dari data
     // terbaru. Tidak memblokir bila gagal (mis. platform belum mendukung).
@@ -132,6 +151,7 @@ class _AppInitializerState extends ConsumerState<_AppInitializer>
     // Kurs USD->IDR otomatis di-refresh di sini jika mode otomatis aktif
     // dan cache sudah lebih dari 6 jam -- lihat ExchangeRateRepository.staleAfter.
     await ref.read(exchangeRateProvider.notifier).refreshIfStale();
+    _autoBackup();
   }
 
   @override
@@ -143,6 +163,13 @@ class _AppInitializerState extends ConsumerState<_AppInitializer>
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
+        }
+        if (_onboarding) {
+          return OnboardingScreen(onDone: () async {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setBool('onboarding_done', true);
+            if (mounted) setState(() => _onboarding = false);
+          });
         }
         return widget.child;
       },

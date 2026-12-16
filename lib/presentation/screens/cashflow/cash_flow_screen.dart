@@ -68,6 +68,7 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
           'due': day == null ? null : day.clamp(1, 31),
         });
     await CardInfoStore.save(_info);
+    ref.read(reminderCoordinatorProvider).reschedule();
   }
 
   @override

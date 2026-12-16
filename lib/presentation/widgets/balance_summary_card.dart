@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../providers/hide_balance_provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
 
 /// Kartu besar di beranda yang menampilkan total saldo, pemasukan, dan
 /// pengeluaran bulan berjalan.
-class BalanceSummaryCard extends StatelessWidget {
+class BalanceSummaryCard extends ConsumerWidget {
   final double totalBalance;
   final double totalIncome;
   final double totalExpense;
@@ -18,7 +21,8 @@ class BalanceSummaryCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = ref.watch(hideBalanceProvider);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -41,7 +45,7 @@ class BalanceSummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            CurrencyFormatter.format(totalBalance),
+            hidden ? 'Rp ••••••' : CurrencyFormatter.format(totalBalance),
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.w600,
@@ -73,7 +77,7 @@ class BalanceSummaryCard extends StatelessWidget {
   }
 }
 
-class _SummaryItem extends StatelessWidget {
+class _SummaryItem extends ConsumerWidget {
   final String label;
   final double amount;
   final IconData icon;
@@ -85,7 +89,7 @@ class _SummaryItem extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
@@ -105,7 +109,9 @@ class _SummaryItem extends StatelessWidget {
                   style: const TextStyle(color: Colors.white70, fontSize: 12),
                 ),
                 Text(
-                  CurrencyFormatter.format(amount),
+                  ref.watch(hideBalanceProvider)
+                      ? 'Rp ••••••'
+                      : CurrencyFormatter.format(amount),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 13,

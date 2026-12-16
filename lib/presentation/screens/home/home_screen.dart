@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../providers/data_providers.dart';
+import '../../providers/hide_balance_provider.dart';
 import '../../widgets/balance_summary_card.dart';
 import '../../widgets/quick_templates.dart';
 import '../../widgets/transaction_list_item.dart';
@@ -34,6 +35,13 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text(AppConstants.appName),
         actions: [
+          IconButton(
+            icon: Icon(ref.watch(hideBalanceProvider)
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined),
+            tooltip: 'Sembunyikan saldo',
+            onPressed: () => ref.read(hideBalanceProvider.notifier).toggle(),
+          ),
           IconButton(
             icon: const Icon(Icons.credit_card),
             tooltip: 'Tagihan & arus kas',

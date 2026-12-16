@@ -9,6 +9,7 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/interest_math.dart';
 import '../../../data/repositories/account_repository.dart';
 import '../../providers/data_providers.dart';
+import '../../providers/hide_balance_provider.dart';
 import '../../providers/repository_providers.dart';
 import 'add_account_sheet.dart';
 import 'adjust_balance_dialog.dart';
@@ -321,7 +322,9 @@ class _AccountCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              CurrencyFormatter.format(balance, currencyCode: account.currency),
+              ref.watch(hideBalanceProvider)
+                  ? '••••••'
+                  : CurrencyFormatter.format(balance, currencyCode: account.currency),
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: isPocket ? 14 : 16,

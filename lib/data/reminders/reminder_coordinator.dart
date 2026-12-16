@@ -1,4 +1,5 @@
 
+import '../backup/card_info_store.dart';
 import '../../core/database/app_database.dart';
 import '../../core/utils/debt_math.dart';
 import '../../core/utils/reminder_planner.dart';
@@ -82,6 +83,51 @@ class ReminderCoordinator {
     return out;
   }
 
+  /// Jatuh tempo kartu kredit/paylater yang saldonya masih minus.
+  Future<List<PlannedNotification>> _planCards(
+      DateTime now, int hour, int minute) async {
+    final info = await CardInfoStore.load();
+    final accounts = await _db.select(_db.accounts).get();
+    final txs = await _db.select(_db.transactions).get();
+    final out = <PlannedNotification>[];
+    var index = 0;
+    for (final a in accounts) {
+      final day = info[a.id]?['due'] as int?;
+      if (day == null) continue;
+      var balance = a.initialBalance;
+      for (final t in txs) {
+        if (t.accountId == a.id) {
+          balance += t.type == 'income' ? t.amount : -t.amount;
+        }
+        if (t.toAccountId == a.id) balance += t.amount;
+      }
+      if (balance >= 0) continue;
+      DateTime inMonth(int month) {
+        final last = DateTime(now.year, month + 1, 0).day;
+        return DateTime(now.year, month, day > last ? last : day);
+      }
+
+      var due = inMonth(now.month);
+      if (due.isBefore(DateTime(now.year, now.month, now.day))) {
+        due = inMonth(now.month + 1);
+      }
+      out.addAll(planDebtReminders(
+        now: now,
+        baseId: 600000 + index * 10,
+        debtId: a.id,
+        name: a.name,
+        owedByMe: true,
+        kind: 'formal',
+        dueDate: due,
+        amount: -balance,
+        hour: hour,
+        minute: minute,
+      ));
+      index++;
+    }
+    return out;
+  }
+
   Future<void> _run() async {
     final now = DateTime.now();
     final config = await _settings.load();
@@ -113,6 +159,10 @@ class ReminderCoordinator {
 
     if (config.debtRemindersEnabled) {
       plans.addAll(await _planDebts(now, config.autoHour, config.autoMinute));
+    }
+
+    if (config.debtRemindersEnabled) {
+      plans.addAll(await _planCards(now, config.autoHour, config.autoMinute));
     }
 
     plans.sort((a, b) => a.when.compareTo(b.when));

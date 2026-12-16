@@ -30,6 +30,7 @@ dependencies:
 
   # Utilitas
   quick_actions: ^1.0.7
+  flutter_secure_storage: ^9.2.2
   uuid: ^4.4.0
   shared_preferences: ^2.2.3
 

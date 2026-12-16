@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../backup/auto_backup_screen.dart';
 import '../tools/split_bill_screen.dart';
 import '../tools/zakat_screen.dart';
 import '../../../core/constants/app_constants.dart';
@@ -95,6 +96,13 @@ class SettingsScreen extends ConsumerWidget {
                   MaterialPageRoute(builder: (_) => const BudgetsScreen()),
                 );
               },
+            ),
+            ListTile(
+              leading: const Icon(Icons.backup_outlined),
+              title: const Text('Backup otomatis'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AutoBackupScreen())),
             ),
             ListTile(
               leading: const Icon(Icons.call_split),
