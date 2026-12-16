@@ -1,15 +1,11 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../data/backup/quick_template_store.dart';
 import '../providers/data_providers.dart';
 import '../providers/repository_providers.dart';
 
-const _key = 'quick_templates';
-
-/// Template pengeluaran sekali ketuk. Disimpan di SharedPreferences.
+/// Template pengeluaran sekali ketuk. Ikut tersimpan di backup.
 class QuickTemplates extends ConsumerStatefulWidget {
   const QuickTemplates({super.key});
 
@@ -23,22 +19,22 @@ class _QuickTemplatesState extends ConsumerState<QuickTemplates> {
   @override
   void initState() {
     super.initState();
+    QuickTemplateStore.changes.addListener(_load);
     _load();
   }
 
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getStringList(_key) ?? [];
-    if (!mounted) return;
-    setState(() => _items =
-        raw.map((e) => jsonDecode(e) as Map<String, dynamic>).toList());
+  @override
+  void dispose() {
+    QuickTemplateStore.changes.removeListener(_load);
+    super.dispose();
   }
 
-  Future<void> _save() async {
-    setState(() {});
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_key, _items.map(jsonEncode).toList());
+  Future<void> _load() async {
+    final items = await QuickTemplateStore.load();
+    if (mounted) setState(() => _items = items);
   }
+
+  Future<void> _save() => QuickTemplateStore.save(_items);
 
   void _snack(String text, [SnackBarAction? action]) {
     ScaffoldMessenger.of(context)
@@ -58,6 +54,11 @@ class _QuickTemplatesState extends ConsumerState<QuickTemplates> {
       type: 'expense',
       amount: (t['amount'] as num).toDouble(),
       accountId: t['accountId'] as String,
+      // Kategori yang sudah dihapus diabaikan.
+      categoryId: (ref.read(expenseCategoriesProvider).value ?? [])
+              .any((c) => c.id == t['categoryId'])
+          ? t['categoryId'] as String
+          : null,
       note: t['name'] as String,
       date: DateTime.now(),
     );
@@ -74,6 +75,8 @@ class _QuickTemplatesState extends ConsumerState<QuickTemplates> {
         .where((a) => !a.usesPockets)
         .toList();
     if (accounts.isEmpty) return _snack('Buat dompet dulu.');
+    final categories = ref.read(expenseCategoriesProvider).value ?? [];
+    String? categoryId;
     var name = '';
     var amount = '';
     var accountId = accounts.first.id;
@@ -102,6 +105,16 @@ class _QuickTemplatesState extends ConsumerState<QuickTemplates> {
               ],
               onChanged: (v) => accountId = v ?? accountId,
             ),
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              decoration:
+                  const InputDecoration(labelText: 'Kategori (opsional)'),
+              items: [
+                for (final c in categories)
+                  DropdownMenuItem(value: c.id, child: Text(c.name)),
+              ],
+              onChanged: (v) => categoryId = v,
+            ),
           ]),
         ),
         actions: [
@@ -116,13 +129,19 @@ class _QuickTemplatesState extends ConsumerState<QuickTemplates> {
     );
     final value = double.tryParse(amount) ?? 0;
     if (ok != true || name.isEmpty || value <= 0 || !mounted) return;
-    _items.add({'name': name, 'amount': value, 'accountId': accountId});
+    _items.add({
+      'name': name,
+      'amount': value,
+      'accountId': accountId,
+      'categoryId': categoryId,
+    });
     await _save();
   }
 
   @override
   Widget build(BuildContext context) {
     ref.watch(accountsStreamProvider);
+    ref.watch(expenseCategoriesProvider);
     return Wrap(
       spacing: 8,
       children: [
