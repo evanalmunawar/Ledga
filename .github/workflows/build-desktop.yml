@@ -1,0 +1,65 @@
+name: Build Desktop
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch: {}
+
+env:
+  FLUTTER_VERSION: "3.29.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux, os: ubuntu-latest, file: ledga-linux-x64.tar.gz }
+          - { platform: windows, os: windows-latest, file: ledga-windows-x64.zip }
+          - { platform: macos, os: macos-latest, file: ledga-macos.zip }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Dependensi Linux
+        if: matrix.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev
+      # Folder platform dibuat di CI, jadi tidak perlu di-commit.
+      - name: Siapkan folder platform
+        shell: bash
+        run: flutter create --platforms=${{ matrix.platform }} --org my.id.evanalmunawar --project-name ledga .
+      - name: Matikan sandbox macOS
+        if: matrix.platform == 'macos'
+        run: /usr/libexec/PlistBuddy -c "Set :com.apple.security.app-sandbox false" macos/Runner/Release.entitlements
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter build ${{ matrix.platform }} --release
+      - name: Kemas (Linux)
+        if: matrix.platform == 'linux'
+        run: tar -czf ${{ matrix.file }} -C build/linux/x64/release/bundle .
+      - name: Kemas (Windows)
+        if: matrix.platform == 'windows'
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath ${{ matrix.file }}
+      - name: Kemas (macOS)
+        if: matrix.platform == 'macos'
+        run: ditto -c -k --keepParent build/macos/Build/Products/Release/*.app ${{ matrix.file }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ledga-${{ matrix.platform }}
+          path: ${{ matrix.file }}
+      - name: Lampirkan ke rilis latest
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          prerelease: true
+          files: ${{ matrix.file }}
