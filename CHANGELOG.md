@@ -25,3 +25,7 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 - Tema terang & gelap mengikuti sistem
 - Dukungan mata uang IDR & USD (kurs manual)
 - Workflow GitHub Actions untuk build & sign APK otomatis
+
+### Diubah
+- Icon aplikasi baru (dompet, gaya minimalis dengan efek 3D tipis) lengkap dengan adaptive icon dan round icon Android; sumber SVG di `assets/icon/`
+

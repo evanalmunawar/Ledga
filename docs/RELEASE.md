@@ -51,12 +51,12 @@ Setiap kali workflow berjalan (termasuk dari push biasa ke `main`), APK hasil bu
 
 ## Mengganti app icon
 
-File `ic_launcher.png` untuk tiap density (mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi) sudah digenerate dan di-commit langsung di `android/app/src/main/res/mipmap-*/`, dari sumber `assets/icon/app_icon.png`. Ini sengaja **tidak** di-generate otomatis saat CI berjalan, supaya build tidak bergantung pada tool `flutter_launcher_icons` yang bisa gagal.
+Semua file icon sudah digenerate dan di-commit langsung di `android/app/src/main/res/mipmap-*/` (`ic_launcher.png`, `ic_launcher_round.png`, `ic_launcher_foreground.png` untuk tiap density mdpi–xxxhdpi, plus `mipmap-anydpi-v26/` untuk adaptive icon dengan latar `#010615`). Sumber desainnya ada di `assets/icon/`: `app_icon.svg` (icon penuh) dan `app_icon_foreground.svg` (hanya simbol, untuk adaptive icon), beserta PNG 1024x1024-nya. Ini sengaja **tidak** di-generate otomatis saat CI berjalan, supaya build tidak bergantung pada tool `flutter_launcher_icons` yang bisa gagal.
 
 Untuk mengganti icon di masa depan:
-1. Ganti `assets/icon/app_icon.png` dengan gambar baru (idealnya 1024x1024, PNG)
-2. Jalankan secara lokal: `dart run flutter_launcher_icons`
-3. Commit file-file `.png` baru yang muncul di `android/app/src/main/res/mipmap-*/`
+1. Ubah SVG di `assets/icon/` lalu render ulang ke PNG 1024x1024 (`app_icon.png` dan `app_icon_foreground.png`)
+2. Render ulang ke semua ukuran: icon biasa/round 48, 72, 96, 144, 192 px dan foreground adaptive 108, 162, 216, 324, 432 px (mdpi → xxxhdpi), atau jalankan lokal: `dart run flutter_launcher_icons`
+3. Commit file-file `.png` baru di `android/app/src/main/res/mipmap-*/`
 
 ## Rencana ke Play Store
 
