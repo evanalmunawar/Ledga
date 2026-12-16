@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' as drift;
 
 import '../../core/database/app_database.dart';
+import 'card_info_store.dart';
 import 'quick_template_store.dart';
 
 /// Versi format data backup. Dinaikkan setiap kali struktur JSON backup
@@ -60,6 +61,7 @@ class BackupSerializer {
         'savingsGoals': savingsGoals.map((r) => r.toJson()).toList(),
         'goalContributions': goalContributions.map((r) => r.toJson()).toList(),
         'taxReminders': taxReminders.map((r) => r.toJson()).toList(),
+        'cardInfo': await CardInfoStore.load(),
         'quickTemplates': await QuickTemplateStore.load(),
         'netWorthSnapshots': netWorthSnapshots.map((r) => r.toJson()).toList(),
         'debtPayments': debtPayments.map((r) => r.toJson()).toList(),
@@ -173,6 +175,10 @@ class BackupSerializer {
         await db.into(db.debtPayments).insert(DebtPayment.fromJson(row));
       }
     });
+
+    if (data['cardInfo'] is Map<String, dynamic>) {
+      await CardInfoStore.save(data['cardInfo'] as Map<String, dynamic>);
+    }
 
     // Backup lama tidak punya kunci ini: template yang ada dibiarkan.
     if (data['quickTemplates'] is List) {

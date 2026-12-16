@@ -8,6 +8,8 @@ class AccountTypeHelper {
     'cash': 'Kas / Tunai',
     'bank': 'Rekening Bank',
     'eWallet': 'E-Wallet',
+    'creditCard': 'Kartu Kredit',
+    'paylater': 'Paylater',
     'other': 'Lainnya',
   };
 
@@ -15,6 +17,8 @@ class AccountTypeHelper {
     'cash': Icons.payments_outlined,
     'bank': Icons.account_balance_outlined,
     'eWallet': Icons.account_balance_wallet_outlined,
+    'creditCard': Icons.credit_card,
+    'paylater': Icons.schedule,
     'other': Icons.widgets_outlined,
   };
 

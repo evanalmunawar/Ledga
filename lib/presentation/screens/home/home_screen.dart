@@ -7,6 +7,7 @@ import '../../providers/data_providers.dart';
 import '../../widgets/balance_summary_card.dart';
 import '../../widgets/quick_templates.dart';
 import '../../widgets/transaction_list_item.dart';
+import '../cashflow/cash_flow_screen.dart';
 import '../exchange_rate/exchange_rate_screen.dart';
 import '../net_worth/net_worth_screen.dart';
 import '../reports/reports_screen.dart';
@@ -33,6 +34,12 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text(AppConstants.appName),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.credit_card),
+            tooltip: 'Tagihan & arus kas',
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CashFlowScreen())),
+          ),
           IconButton(
             icon: const Icon(Icons.account_balance_wallet_outlined),
             tooltip: 'Kekayaan bersih',
