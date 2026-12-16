@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:quick_actions/quick_actions.dart';
 
@@ -24,6 +26,7 @@ class _RootScreenState extends State<RootScreen> {
     super.initState();
     // Shortcut saat ikon aplikasi ditekan lama. Kalau aplikasi terkunci,
     // form terbuka di bawah layar kunci (AppLockGate).
+    if (!Platform.isAndroid && !Platform.isIOS) return;
     const actions = QuickActions();
     actions.initialize((type) {
       if (type == 'add_expense' && mounted) {
@@ -45,12 +48,34 @@ class _RootScreenState extends State<RootScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 800;
+    final content = IndexedStack(index: _currentIndex, children: _screens);
+    const items = [
+      (Icons.home_outlined, 'Beranda'),
+      (Icons.swap_horiz_outlined, 'Transaksi'),
+      (Icons.account_balance_wallet_outlined, 'Dompet'),
+      (Icons.trending_up_outlined, 'Investasi'),
+      (Icons.settings_outlined, 'Pengaturan'),
+    ];
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
-      bottomNavigationBar: NavigationBar(
+      // Layar lebar (desktop) memakai navigasi samping.
+      body: wide
+          ? Row(children: [
+              NavigationRail(
+                selectedIndex: _currentIndex,
+                onDestinationSelected: (i) => setState(() => _currentIndex = i),
+                labelType: NavigationRailLabelType.all,
+                destinations: [
+                  for (final (icon, label) in items)
+                    NavigationRailDestination(
+                        icon: Icon(icon), label: Text(label)),
+                ],
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(child: content),
+            ])
+          : content,
+      bottomNavigationBar: wide ? null : NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) {
           setState(() => _currentIndex = index);

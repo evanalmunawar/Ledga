@@ -1,3 +1,4 @@
+import '../../../core/utils/save_file.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -129,6 +130,7 @@ class _ExportReportScreenState extends ConsumerState<ExportReportScreen> {
               bytes: bytes,
             ),
           );
+      await writeIfDesktop(path, bytes);
       if (!mounted) return;
       if (path != null) {
         ScaffoldMessenger.of(context).showSnackBar(

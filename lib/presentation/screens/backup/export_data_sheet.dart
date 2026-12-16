@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/save_file.dart';
 import '../../../data/backup/backup_repository.dart';
 import '../../providers/app_lock_provider.dart';
 import '../../providers/finance_providers.dart';
@@ -81,6 +82,8 @@ class _ExportDataSheetState extends ConsumerState<_ExportDataSheet> {
               bytes: result.fileBytes,
             ),
           );
+
+      await writeIfDesktop(savePath, result.fileBytes);
 
       if (savePath == null) {
         // Pengguna membatalkan pemilihan lokasi -- tidak ada yang tersimpan.
