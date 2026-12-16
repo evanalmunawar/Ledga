@@ -5,6 +5,7 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Sesuaikan saldo dompet/Kantong, template transaksi cepat di Beranda, dan shortcut "Tambah pengeluaran" pada ikon aplikasi
 - Pengingat cicilan, utang, dan piutang: notifikasi H-1, hari H, dan harian bila terlambat; peringatan saat pengeluaran mencapai 80% dan 100% anggaran kategori (opsional, tiap-tiap bisa dimatikan)
 - Kekayaan bersih: total aset (dompet, investasi, piutang) dikurangi utang, dengan grafik tren dari snapshot harian otomatis. Skema database naik ke versi 15
 - Ekspor laporan ke PDF (ringkasan, per kategori, daftar transaksi) dan CSV (semua transaksi dengan detail, pemisah koma atau titik koma), per bulan/tahun/semua

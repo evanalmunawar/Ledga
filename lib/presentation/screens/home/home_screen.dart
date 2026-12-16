@@ -5,6 +5,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../providers/data_providers.dart';
 import '../../widgets/balance_summary_card.dart';
+import '../../widgets/quick_templates.dart';
 import '../../widgets/transaction_list_item.dart';
 import '../exchange_rate/exchange_rate_screen.dart';
 import '../net_worth/net_worth_screen.dart';
@@ -86,6 +87,8 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
               ],
+              const SizedBox(height: 16),
+              const QuickTemplates(),
               const SizedBox(height: 24),
               Text(
                 'Transaksi terbaru',

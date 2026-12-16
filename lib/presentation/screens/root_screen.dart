@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:quick_actions/quick_actions.dart';
 
 import 'home/home_screen.dart';
 import 'investments/investments_screen.dart';
 import 'settings/settings_screen.dart';
+import 'transactions/add_transaction_sheet.dart';
 import 'transactions/transactions_screen.dart';
 import 'wallets/wallets_screen.dart';
 
@@ -16,6 +18,22 @@ class RootScreen extends StatefulWidget {
 
 class _RootScreenState extends State<RootScreen> {
   int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Shortcut saat ikon aplikasi ditekan lama. Kalau aplikasi terkunci,
+    // form terbuka di bawah layar kunci (AppLockGate).
+    const actions = QuickActions();
+    actions.initialize((type) {
+      if (type == 'add_expense' && mounted) {
+        showAddTransactionSheet(context, initialType: 'expense');
+      }
+    });
+    actions.setShortcutItems(const [
+      ShortcutItem(type: 'add_expense', localizedTitle: 'Tambah pengeluaran'),
+    ]);
+  }
 
   static const _screens = [
     HomeScreen(),

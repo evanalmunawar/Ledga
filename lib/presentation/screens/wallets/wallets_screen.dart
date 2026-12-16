@@ -11,6 +11,7 @@ import '../../../data/repositories/account_repository.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
 import 'add_account_sheet.dart';
+import 'adjust_balance_dialog.dart';
 
 /// Layar daftar dompet/akun (kas, bank, e-wallet) beserta saldonya.
 ///
@@ -328,7 +329,9 @@ class _AccountCard extends ConsumerWidget {
             ),
             PopupMenuButton<String>(
               onSelected: (value) {
-                if (value == 'edit') {
+                if (value == 'adjust') {
+                  showAdjustBalanceDialog(context, ref, account, balance);
+                } else if (value == 'edit') {
                   showAddAccountSheet(context, existing: account);
                 } else if (value == 'delete') {
                   _confirmAndDelete(context, ref);
@@ -349,6 +352,9 @@ class _AccountCard extends ConsumerWidget {
                 if (holder != null)
                   const PopupMenuItem(
                       value: 'copy_name', child: Text('Salin nama lengkap')),
+                if (isPocket || !account.usesPockets)
+                  const PopupMenuItem(
+                      value: 'adjust', child: Text('Sesuaikan saldo')),
                 const PopupMenuItem(value: 'edit', child: Text('Edit')),
                 // Kantong Utama tidak boleh dihapus, hanya boleh diganti
                 // nama -- opsi Hapus disembunyikan untuknya (lihat
