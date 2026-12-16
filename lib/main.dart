@@ -81,6 +81,9 @@ class _AppInitializerState extends ConsumerState<_AppInitializer>
           .read(recurringRepositoryProvider)
           .runDue()
           .then((_) => ref.read(interestServiceProvider).creditDueInterest());
+      // Jadwal pengingat disusun ulang setiap aplikasi dibuka, supaya
+      // notifikasi susulan pajak terus bergulir ke depan.
+      ref.read(reminderCoordinatorProvider).reschedule();
       // Kurs otomatis juga dicek ulang saat resume, konsisten dengan
       // dividen -- aman karena refreshIfStale tidak melakukan apa pun
       // jika mode manual atau cache masih segar.
@@ -90,6 +93,10 @@ class _AppInitializerState extends ConsumerState<_AppInitializer>
 
   Future<void> _initialize() async {
     await ref.read(categoryRepositoryProvider).seedDefaultCategoriesIfEmpty();
+    // Notifikasi pengingat: siapkan plugin lalu susun ulang jadwal dari data
+    // terbaru. Tidak memblokir bila gagal (mis. platform belum mendukung).
+    await ref.read(reminderCoordinatorProvider).init();
+    ref.read(reminderCoordinatorProvider).reschedule();
     // Dividen terjadwal yang tanggalnya sudah tiba ditandai cair di sini,
     // setiap kali aplikasi dibuka (bukan lewat background job, karena
     // aplikasi ini 100% offline tanpa server).

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/utils/currency_converter.dart';
 import '../../core/utils/debt_math.dart';
+import '../../data/reminders/reminder_settings.dart';
 import 'data_providers.dart';
 import 'exchange_rate_provider.dart';
 import 'repository_providers.dart';
@@ -59,6 +60,15 @@ final expenseByCategoryProvider =
         );
   }
   return result;
+});
+
+final taxRemindersStreamProvider = StreamProvider<List<TaxReminder>>((ref) {
+  return ref.watch(taxReminderRepositoryProvider).watchAll();
+});
+
+/// Pengaturan pengingat; panggil ref.invalidate setelah mengubahnya.
+final reminderConfigProvider = FutureProvider<ReminderConfig>((ref) {
+  return ref.watch(reminderSettingsProvider).load();
 });
 
 final goalsStreamProvider = StreamProvider<List<SavingsGoal>>((ref) {

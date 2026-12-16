@@ -495,3 +495,31 @@ class GoalContributions extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Pengingat pajak/kewajiban berkala buatan pengguna (pajak kendaraan,
+/// PBB, lapor SPT, dll.). Hanya pengingat: tidak mengubah saldo/transaksi.
+@DataClassName('TaxReminder')
+class TaxReminders extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text().withLength(min: 1, max: 120)();
+  TextColumn get note => text().withDefault(const Constant(''))();
+
+  /// Tanggal jatuh tempo (hari H).
+  DateTimeColumn get dueDate => dateTime()();
+
+  /// Ingatkan sekian hari sebelum jatuh tempo; 0 = tanpa pengingat awal.
+  IntColumn get remindDaysBefore => integer().withDefault(const Constant(0))();
+
+  /// Jika true, menandai selesai memajukan jatuh tempo setahun, bukan
+  /// mengarsipkan pengingat.
+  BoolColumn get repeatYearly => boolean().withDefault(const Constant(false))();
+  BoolColumn get isDone => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get doneAt => dateTime().nullable()();
+
+  /// Kunci unik (>= 10) untuk menurunkan ID notifikasi: key * 100 + n.
+  IntColumn get notifKey => integer()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../data/backup/backup_repository.dart';
+import '../../providers/finance_providers.dart';
 import '../../providers/repository_providers.dart';
 
 /// Menampilkan bottom sheet alur export data: pilih mode (terenkripsi atau
@@ -79,6 +80,13 @@ class _ExportDataSheetState extends ConsumerState<_ExportDataSheet> {
         if (mounted) setState(() => _isProcessing = false);
         return;
       }
+
+      if (!mounted) return;
+
+      // Catat backup terakhir dan geser jadwal pengingat backup.
+      await ref.read(reminderSettingsProvider).markBackupDone();
+      ref.invalidate(reminderConfigProvider);
+      ref.read(reminderCoordinatorProvider).reschedule();
 
       if (!mounted) return;
 

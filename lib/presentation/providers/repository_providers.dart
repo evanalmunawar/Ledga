@@ -5,6 +5,9 @@ import '../../data/repositories/account_repository.dart';
 import '../../data/repositories/budget_repository.dart';
 import '../../data/repositories/category_repository.dart';
 import '../../data/repositories/debt_repository.dart';
+import '../../data/reminders/notification_service.dart';
+import '../../data/reminders/reminder_coordinator.dart';
+import '../../data/reminders/reminder_settings.dart';
 import '../../data/repositories/goal_repository.dart';
 import '../../data/repositories/interest_service.dart';
 import '../../data/repositories/dividend_maturity_checker.dart';
@@ -12,6 +15,7 @@ import '../../data/repositories/holding_repository.dart';
 import '../../data/repositories/investment_account_repository.dart';
 import '../../data/repositories/investment_transfer_service.dart';
 import '../../data/repositories/recurring_repository.dart';
+import '../../data/repositories/tax_reminder_repository.dart';
 import '../../data/repositories/transaction_detail_repository.dart';
 import '../../data/repositories/transaction_repository.dart';
 import '../../data/repositories/universal_transfer_service.dart';
@@ -26,6 +30,26 @@ final interestServiceProvider = Provider<InterestService>((ref) {
   return InterestService(
     ref.watch(databaseProvider),
     ref.watch(transactionRepositoryProvider),
+  );
+});
+
+final notificationServiceProvider = Provider<NotificationService>((ref) {
+  return NotificationService();
+});
+
+final reminderSettingsProvider = Provider<ReminderSettings>((ref) {
+  return ReminderSettings();
+});
+
+final taxReminderRepositoryProvider = Provider<TaxReminderRepository>((ref) {
+  return TaxReminderRepository(ref.watch(databaseProvider));
+});
+
+final reminderCoordinatorProvider = Provider<ReminderCoordinator>((ref) {
+  return ReminderCoordinator(
+    ref.watch(notificationServiceProvider),
+    ref.watch(reminderSettingsProvider),
+    ref.watch(taxReminderRepositoryProvider),
   );
 });
 

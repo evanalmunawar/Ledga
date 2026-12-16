@@ -30,12 +30,13 @@ part 'app_database.g.dart';
   TransactionDetails,
   SavingsGoals,
   GoalContributions,
+  TaxReminders,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -126,6 +127,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 13) {
             // Versi 13: batas saldo bebas pajak bunga.
             await m.addColumn(accounts, accounts.interestTaxFreeUpTo);
+          }
+          if (from < 14) {
+            // Versi 14: pengingat pajak.
+            await m.createTable(taxReminders);
           }
         },
       );

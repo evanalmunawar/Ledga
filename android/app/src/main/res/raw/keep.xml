@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon notifikasi hanya dirujuk lewat nama (string) dari kode Dart, jadi
+     tanpa ini shrinkResources akan menghapusnya di build release. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_notify" />

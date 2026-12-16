@@ -5,6 +5,9 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Pengingat backup: notifikasi berkala (7/14/30 hari, jam bisa diatur) yang diulang harian sampai backup dilakukan; backup yang berhasil menggeser jadwal otomatis
+- Pengingat pajak: pengingat buatan pengguna (pajak kendaraan, PBB, lapor SPT, dll.) dengan H-n, notifikasi tiap 3 jam mulai hari H sampai ditandai Selesai (juga lewat tombol di notifikasi), opsi ulang tahunan; ikut backup. Skema database naik ke versi 14
+- Izin notifikasi Android (POST_NOTIFICATIONS) diminta saat pengingat diaktifkan
 - Kalkulator keuangan (Pengaturan dan layar Investasi): proyeksi investasi dengan setoran bulanan, inflasi, dan pajak; simulasi bunga tabungan/deposito (harian/bulanan/tahunan, majemuk atau ditarik, pajak dengan batas bebas pajak); kalkulator pajak final (bunga, jual saham, dividen, obligasi, tarif sendiri)
 - Bunga otomatis pada dompet/Kantong selain kas/tunai: bunga per tahun, cair harian/bulanan/tahunan, pajak bunga opsional; dicatat sebagai pemasukan kategori Bunga, tetap bisa dicatat manual. Skema database naik ke versi 12
 - Batas saldo bebas pajak bunga per akun/Kantong (pajak hanya dipotong dari bunga hari saat saldo di atas batas). Skema database naik ke versi 13

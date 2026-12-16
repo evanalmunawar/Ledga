@@ -13,6 +13,8 @@ import '../calculator/calculator_screen.dart';
 import '../debts/debts_screen.dart';
 import '../goals/goals_screen.dart';
 import '../recurring/recurring_screen.dart';
+import '../reminders/backup_reminder_screen.dart';
+import '../reminders/tax_reminders_screen.dart';
 import 'manage_categories_screen.dart';
 
 /// Layar pengaturan: tema aplikasi, kurs mata uang manual, dan info lainnya.
@@ -149,6 +151,30 @@ class SettingsScreen extends ConsumerWidget {
                   MaterialPageRoute(
                     builder: (context) => const ExchangeRateScreen(),
                   ),
+                );
+              },
+            ),
+            const Divider(),
+            const _SectionHeader(title: 'Pengingat'),
+            ListTile(
+              leading: const Icon(Icons.backup_outlined),
+              title: const Text('Pengingat Backup'),
+              subtitle: const Text('Notifikasi agar tidak lupa membackup data'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const BackupReminderScreen()),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.notifications_active_outlined),
+              title: const Text('Pengingat Pajak'),
+              subtitle: const Text('Pajak kendaraan, PBB, lapor SPT, dll.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const TaxRemindersScreen()),
                 );
               },
             ),
