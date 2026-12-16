@@ -3,6 +3,7 @@ import 'package:drift/drift.dart' as drift;
 import '../../core/database/app_database.dart';
 import 'card_info_store.dart';
 import 'quick_template_store.dart';
+import 'receipt_store.dart';
 
 /// Versi format data backup. Dinaikkan setiap kali struktur JSON backup
 /// berubah, supaya proses import bisa mendeteksi dan menolak file dari
@@ -61,6 +62,8 @@ class BackupSerializer {
         'savingsGoals': savingsGoals.map((r) => r.toJson()).toList(),
         'goalContributions': goalContributions.map((r) => r.toJson()).toList(),
         'taxReminders': taxReminders.map((r) => r.toJson()).toList(),
+        'receipts': await ReceiptStore.export(
+            (await db.select(db.transactions).get()).map((t) => t.id)),
         'cardInfo': await CardInfoStore.load(),
         'quickTemplates': await QuickTemplateStore.load(),
         'netWorthSnapshots': netWorthSnapshots.map((r) => r.toJson()).toList(),
@@ -175,6 +178,10 @@ class BackupSerializer {
         await db.into(db.debtPayments).insert(DebtPayment.fromJson(row));
       }
     });
+
+    if (data['receipts'] is Map<String, dynamic>) {
+      await ReceiptStore.restore(data['receipts'] as Map<String, dynamic>);
+    }
 
     if (data['cardInfo'] is Map<String, dynamic>) {
       await CardInfoStore.save(data['cardInfo'] as Map<String, dynamic>);

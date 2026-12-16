@@ -10,6 +10,7 @@ import '../../../core/utils/icon_mapper.dart';
 import '../../../data/repositories/transaction_detail_repository.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
+import '../../widgets/receipt_section.dart';
 import 'add_transaction_sheet.dart';
 
 /// Rincian satu transaksi, mirip struk. Hanya field yang terisi yang tampil.
@@ -147,6 +148,7 @@ class TransactionDetailScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          ReceiptSection(txId: tx.id),
           Center(
             child: CircleAvatar(
               radius: 28,

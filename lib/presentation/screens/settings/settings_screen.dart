@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../tools/split_bill_screen.dart';
+import '../tools/zakat_screen.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../data/repositories/exchange_rate_repository.dart';
@@ -93,6 +95,20 @@ class SettingsScreen extends ConsumerWidget {
                   MaterialPageRoute(builder: (_) => const BudgetsScreen()),
                 );
               },
+            ),
+            ListTile(
+              leading: const Icon(Icons.call_split),
+              title: const Text('Split bill'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SplitBillScreen())),
+            ),
+            ListTile(
+              leading: const Icon(Icons.volunteer_activism_outlined),
+              title: const Text('Zakat mal'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ZakatScreen())),
             ),
             ListTile(
               leading: const Icon(Icons.calculate_outlined),
