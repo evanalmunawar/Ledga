@@ -122,12 +122,15 @@ class _AppInitializerState extends ConsumerState<_AppInitializer>
 
   bool _onboarding = false;
 
-  void _autoBackup() {
-    AutoBackup.run(ref.read(backupRepositoryProvider)).then((done) async {
+  Future<void> _autoBackup() async {
+    try {
+      final done = await AutoBackup.run(ref.read(backupRepositoryProvider));
       if (!done) return;
       await ref.read(reminderSettingsProvider).markBackupDone();
-      ref.read(reminderCoordinatorProvider).reschedule();
-    }).catchError((Object e) => debugPrint('Backup otomatis gagal: $e'));
+      await ref.read(reminderCoordinatorProvider).reschedule();
+    } catch (e) {
+      debugPrint('Backup otomatis gagal: $e');
+    }
   }
 
   Future<void> _initialize() async {
