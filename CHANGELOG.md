@@ -5,6 +5,7 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Kunci aplikasi: PIN 6 digit (disimpan sebagai hash PBKDF2 + salt) dengan opsi buka memakai sidik jari/biometrik, kunci otomatis saat di background (langsung/1/5/15 menit), penguncian sementara setelah 5 kali salah PIN, dan penutup tampilan di daftar aplikasi terbaru. Pengaturan kunci tersimpan di perangkat dan tidak ikut backup
 - Pengingat backup: notifikasi berkala (7/14/30 hari, jam bisa diatur) yang diulang harian sampai backup dilakukan; backup yang berhasil menggeser jadwal otomatis
 - Pengingat pajak: pengingat buatan pengguna (pajak kendaraan, PBB, lapor SPT, dll.) dengan H-n, notifikasi tiap 3 jam mulai hari H sampai ditandai Selesai (juga lewat tombol di notifikasi), opsi ulang tahunan; ikut backup. Skema database naik ke versi 14
 - Izin notifikasi Android (POST_NOTIFICATIONS) diminta saat pengingat diaktifkan

@@ -14,6 +14,8 @@ import '../debts/debts_screen.dart';
 import '../goals/goals_screen.dart';
 import '../recurring/recurring_screen.dart';
 import '../reminders/backup_reminder_screen.dart';
+import '../security/app_lock_settings_screen.dart';
+import '../../providers/app_lock_provider.dart';
 import '../reminders/tax_reminders_screen.dart';
 import 'manage_categories_screen.dart';
 
@@ -151,6 +153,21 @@ class SettingsScreen extends ConsumerWidget {
                   MaterialPageRoute(
                     builder: (context) => const ExchangeRateScreen(),
                   ),
+                );
+              },
+            ),
+            const Divider(),
+            const _SectionHeader(title: 'Keamanan'),
+            ListTile(
+              leading: const Icon(Icons.lock_outline),
+              title: const Text('Kunci Aplikasi'),
+              subtitle: Text(ref.watch(appLockProvider).enabled
+                  ? 'Aktif (PIN${ref.watch(appLockProvider).biometricEnabled ? ' + biometrik' : ''})'
+                  : 'PIN atau sidik jari saat membuka aplikasi'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AppLockSettingsScreen()),
                 );
               },
             ),

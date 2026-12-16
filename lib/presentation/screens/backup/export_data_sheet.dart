@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../data/backup/backup_repository.dart';
+import '../../providers/app_lock_provider.dart';
 import '../../providers/finance_providers.dart';
 import '../../providers/repository_providers.dart';
 
@@ -68,12 +69,16 @@ class _ExportDataSheetState extends ConsumerState<_ExportDataSheet> {
       // untuk ditulis manual). Di desktop, file_picker tetap menuliskan
       // bytes yang sama ke path yang dipilih pengguna secara otomatis --
       // jadi tidak perlu lagi menulis file secara manual di kedua kasus.
-      final savePath = await FilePicker.platform.saveFile(
-        dialogTitle: 'Simpan file backup',
-        fileName: _defaultFileName(),
-        type: FileType.any,
-        bytes: result.fileBytes,
-      );
+      // Pemilih file membuat aplikasi sempat di-background; jangan sampai
+      // itu memicu kunci aplikasi.
+      final savePath = await ref.read(appLockProvider.notifier).runWithoutLock(
+            () => FilePicker.platform.saveFile(
+              dialogTitle: 'Simpan file backup',
+              fileName: _defaultFileName(),
+              type: FileType.any,
+              bytes: result.fileBytes,
+            ),
+          );
 
       if (savePath == null) {
         // Pengguna membatalkan pemilihan lokasi -- tidak ada yang tersimpan.

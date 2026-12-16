@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../data/backup/backup_serializer.dart';
+import '../../providers/app_lock_provider.dart';
 import '../../providers/repository_providers.dart';
 
 /// Menampilkan bottom sheet alur import data: pilih file, deteksi apakah
@@ -44,10 +45,12 @@ class _ImportDataSheetState extends ConsumerState<_ImportDataSheet> {
   }
 
   Future<void> _pickFile() async {
-    final result = await FilePicker.platform.pickFiles(
-      dialogTitle: 'Pilih file backup Ledga',
-      type: FileType.any,
-    );
+    final result = await ref.read(appLockProvider.notifier).runWithoutLock(
+          () => FilePicker.platform.pickFiles(
+            dialogTitle: 'Pilih file backup Ledga',
+            type: FileType.any,
+          ),
+        );
     if (result == null || result.files.single.path == null) return;
 
     final path = result.files.single.path!;

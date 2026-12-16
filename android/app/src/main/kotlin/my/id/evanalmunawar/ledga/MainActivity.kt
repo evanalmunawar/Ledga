@@ -1,5 +1,6 @@
 package my.id.evanalmunawar.ledga
 
-import io.flutter.embedding.android.FlutterActivity
+// local_auth (biometrik) mewajibkan FragmentActivity.
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+class MainActivity : FlutterFragmentActivity()

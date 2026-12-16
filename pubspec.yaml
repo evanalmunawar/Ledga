@@ -39,6 +39,10 @@ dependencies:
   # Kurs mata uang otomatis
   http: ^1.2.1
 
+  # Kunci aplikasi: buka dengan sidik jari/biometrik (PIN disimpan sebagai
+  # hash di perangkat). Dikunci ke 2.x yang cocok dengan Flutter 3.29.
+  local_auth: ^2.3.0
+
   # Pengingat (notifikasi lokal terjadwal, tetap 100% offline).
   # Dikunci ke 19.x karena CI memakai Flutter 3.29; versi 20+ menuntut
   # Flutter lebih baru. timezone sudah ikut sebagai dependensi plugin; versi
