@@ -1,0 +1,10 @@
+# Dipakai CI untuk ikon Windows dan macOS (folder platform dibuat di CI).
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon.png"
+  android: false
+  ios: false
+  windows:
+    generate: true
+    icon_size: 256
+  macos:
+    generate: true
