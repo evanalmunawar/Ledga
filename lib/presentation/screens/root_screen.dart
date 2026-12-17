@@ -9,6 +9,7 @@ import 'settings/settings_screen.dart';
 import 'transactions/add_transaction_sheet.dart';
 import 'transactions/transactions_screen.dart';
 import 'wallets/wallets_screen.dart';
+import '../../core/l10n/l10n.dart';
 
 /// Shell navigasi utama Ledga dengan bottom navigation bar.
 class RootScreen extends StatefulWidget {
@@ -50,12 +51,12 @@ class _RootScreenState extends State<RootScreen> {
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 800;
     final content = IndexedStack(index: _currentIndex, children: _screens);
-    const items = [
-      (Icons.home_outlined, 'Beranda'),
-      (Icons.swap_horiz_outlined, 'Transaksi'),
-      (Icons.account_balance_wallet_outlined, 'Dompet'),
-      (Icons.trending_up_outlined, 'Investasi'),
-      (Icons.settings_outlined, 'Pengaturan'),
+    final items = [
+      (Icons.home_outlined, tr('Beranda', 'Home')),
+      (Icons.swap_horiz_outlined, tr('Transaksi', 'Transactions')),
+      (Icons.account_balance_wallet_outlined, tr('Dompet', 'Wallets')),
+      (Icons.trending_up_outlined, tr('Investasi', 'Investments')),
+      (Icons.settings_outlined, tr('Pengaturan', 'Settings')),
     ];
     return Scaffold(
       // Layar lebar (desktop) memakai navigasi samping.
@@ -80,31 +81,31 @@ class _RootScreenState extends State<RootScreen> {
         onDestinationSelected: (index) {
           setState(() => _currentIndex = index);
         },
-        destinations: const [
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
-            label: 'Beranda',
+            label: tr('Beranda', 'Home'),
           ),
           NavigationDestination(
             icon: Icon(Icons.swap_horiz_outlined),
             selectedIcon: Icon(Icons.swap_horiz),
-            label: 'Transaksi',
+            label: tr('Transaksi', 'Transactions'),
           ),
           NavigationDestination(
             icon: Icon(Icons.account_balance_wallet_outlined),
             selectedIcon: Icon(Icons.account_balance_wallet),
-            label: 'Dompet',
+            label: tr('Dompet', 'Wallets'),
           ),
           NavigationDestination(
             icon: Icon(Icons.trending_up_outlined),
             selectedIcon: Icon(Icons.trending_up),
-            label: 'Investasi',
+            label: tr('Investasi', 'Investments'),
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),
             selectedIcon: Icon(Icons.settings),
-            label: 'Pengaturan',
+            label: tr('Pengaturan', 'Settings'),
           ),
         ],
       ),

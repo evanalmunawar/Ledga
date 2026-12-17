@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'core/l10n/l10n.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_constants.dart';
@@ -17,7 +18,9 @@ import 'presentation/providers/theme_provider.dart';
 import 'presentation/screens/root_screen.dart';
 import 'presentation/screens/security/app_lock_gate.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await L10n.load();
   runApp(const ProviderScope(child: LedgaApp()));
 }
 
@@ -30,6 +33,7 @@ class LedgaApp extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp(
+      locale: Locale(L10n.code, L10n.code == 'id' ? 'ID' : 'US'),
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,

@@ -24,6 +24,7 @@ import '../security/app_lock_settings_screen.dart';
 import '../../providers/app_lock_provider.dart';
 import '../reminders/tax_reminders_screen.dart';
 import 'manage_categories_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Layar pengaturan: tema aplikasi, kurs mata uang manual, dan info lainnya.
 class SettingsScreen extends ConsumerWidget {
@@ -36,14 +37,14 @@ class SettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pengaturan'),
+        title: Text(tr('Pengaturan', 'Settings')),
       ),
       body: SafeArea(
         child: ListView(
           children: [
-            const _SectionHeader(title: 'Tampilan'),
+            _SectionHeader(title: tr('Tampilan', 'Appearance')),
             RadioListTile<ThemeMode>(
-              title: const Text('Ikuti sistem'),
+              title: Text(tr('Ikuti sistem', 'Follow system')),
               value: ThemeMode.system,
               groupValue: themeMode,
               onChanged: (mode) {
@@ -53,7 +54,7 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
             RadioListTile<ThemeMode>(
-              title: const Text('Terang'),
+              title: Text(tr('Terang', 'Light')),
               value: ThemeMode.light,
               groupValue: themeMode,
               onChanged: (mode) {
@@ -63,7 +64,7 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
             RadioListTile<ThemeMode>(
-              title: const Text('Gelap'),
+              title: Text(tr('Gelap', 'Dark')),
               value: ThemeMode.dark,
               groupValue: themeMode,
               onChanged: (mode) {
@@ -73,11 +74,11 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
             const Divider(),
-            const _SectionHeader(title: 'Transaksi'),
+            _SectionHeader(title: tr('Transaksi', 'Transactions')),
             ListTile(
               leading: const Icon(Icons.category_outlined),
-              title: const Text('Kelola Kategori'),
-              subtitle: const Text('Tambah, edit, atau hapus kategori transaksi'),
+              title: Text(tr('Kelola Kategori', 'Manage categories')),
+              subtitle: Text(tr('Tambah, edit, atau hapus kategori transaksi', 'Add, edit, or delete transaction categories')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -89,8 +90,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
             ListTile(
               leading: const Icon(Icons.savings_outlined),
-              title: const Text('Anggaran'),
-              subtitle: const Text('Batas pengeluaran per kategori (opsional)'),
+              title: Text(tr('Anggaran', 'Budgets')),
+              subtitle: Text(tr('Batas pengeluaran per kategori (opsional)', 'Spending limit per category (optional)')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -99,37 +100,53 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.language),
+              title: Text(tr('Bahasa', 'Language')),
+              trailing: DropdownButton<String>(
+                value: L10n.choice,
+                underline: const SizedBox.shrink(),
+                items: [
+                  DropdownMenuItem(
+                      value: 'auto', child: Text(tr('Otomatis', 'Automatic'))),
+                  const DropdownMenuItem(
+                      value: 'id', child: Text('Indonesia')),
+                  const DropdownMenuItem(value: 'en', child: Text('English')),
+                ],
+                onChanged: (v) => L10n.set(v ?? 'auto'),
+              ),
+            ),
+            ListTile(
               leading: const Icon(Icons.wifi),
-              title: const Text('Sinkron WiFi'),
+              title: Text(tr('Sinkron WiFi', 'WiFi sync')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const LanSyncScreen())),
             ),
             ListTile(
               leading: const Icon(Icons.backup_outlined),
-              title: const Text('Backup otomatis'),
+              title: Text(tr('Backup otomatis', 'Auto backup')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AutoBackupScreen())),
             ),
             ListTile(
               leading: const Icon(Icons.call_split),
-              title: const Text('Split bill'),
+              title: Text(tr('Split bill', 'Split bill')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const SplitBillScreen())),
             ),
             ListTile(
               leading: const Icon(Icons.volunteer_activism_outlined),
-              title: const Text('Zakat mal'),
+              title: Text(tr('Zakat mal', 'Zakat')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const ZakatScreen())),
             ),
             ListTile(
               leading: const Icon(Icons.calculate_outlined),
-              title: const Text('Kalkulator'),
-              subtitle: const Text('Proyeksi investasi, bunga, dan pajak'),
+              title: Text(tr('Kalkulator', 'Calculator')),
+              subtitle: Text(tr('Proyeksi investasi, bunga, dan pajak', 'Investment, interest, and tax projections')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -139,8 +156,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
             ListTile(
               leading: const Icon(Icons.flag_outlined),
-              title: const Text('Target Tabungan'),
-              subtitle: const Text('Dana darurat, liburan, gadget, dll.'),
+              title: Text(tr('Target Tabungan', 'Savings goals')),
+              subtitle: Text(tr('Dana darurat, liburan, gadget, dll.', 'Emergency fund, holiday, gadgets, etc.')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -150,8 +167,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
             ListTile(
               leading: const Icon(Icons.handshake_outlined),
-              title: const Text('Utang & Piutang'),
-              subtitle: const Text('Bank, pinjol, teman, keluarga'),
+              title: Text(tr('Utang & Piutang', 'Debts & receivables')),
+              subtitle: Text(tr('Bank, pinjol, teman, keluarga', 'Banks, lenders, friends, family')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -161,8 +178,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
             ListTile(
               leading: const Icon(Icons.event_repeat_outlined),
-              title: const Text('Transaksi Berulang'),
-              subtitle: const Text('Gaji, kos, internet, langganan'),
+              title: Text(tr('Transaksi Berulang', 'Recurring transactions')),
+              subtitle: Text(tr('Gaji, kos, internet, langganan', 'Salary, rent, internet, subscriptions')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -171,15 +188,15 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
             const Divider(),
-            const _SectionHeader(title: 'Mata uang'),
+            _SectionHeader(title: tr('Mata uang', 'Currency')),
             ListTile(
               leading: const Icon(Icons.currency_exchange_outlined),
-              title: const Text('Kurs USD ke IDR'),
+              title: Text(tr('Kurs USD ke IDR', 'USD to IDR rate')),
               subtitle: Text(
                 exchangeRate.rate != null
                     ? '1 USD = ${CurrencyFormatter.format(exchangeRate.rate!, currencyCode: 'IDR')} '
-                        '(${exchangeRate.mode == ExchangeRateMode.manual ? 'Manual' : 'Otomatis'})'
-                    : 'Belum diatur',
+                        '(${exchangeRate.mode == ExchangeRateMode.manual ? tr('Manual', 'Manual') : tr('Otomatis', 'Automatic')})'
+                    : tr('Belum diatur', 'Not set'),
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
@@ -191,13 +208,13 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
             const Divider(),
-            const _SectionHeader(title: 'Keamanan'),
+            _SectionHeader(title: tr('Keamanan', 'Security')),
             ListTile(
               leading: const Icon(Icons.lock_outline),
-              title: const Text('Kunci Aplikasi'),
+              title: Text(tr('Kunci Aplikasi', 'App lock')),
               subtitle: Text(ref.watch(appLockProvider).enabled
                   ? 'Aktif (PIN${ref.watch(appLockProvider).biometricEnabled ? ' + biometrik' : ''})'
-                  : 'PIN atau sidik jari saat membuka aplikasi'),
+                  : tr('PIN atau sidik jari saat membuka aplikasi', 'PIN or fingerprint when opening the app')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -206,11 +223,11 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
             const Divider(),
-            const _SectionHeader(title: 'Pengingat'),
+            _SectionHeader(title: tr('Pengingat', 'Reminders')),
             ListTile(
               leading: const Icon(Icons.backup_outlined),
-              title: const Text('Pengingat Backup'),
-              subtitle: const Text('Notifikasi agar tidak lupa membackup data'),
+              title: Text(tr('Pengingat Backup', 'Backup reminder')),
+              subtitle: Text(tr('Notifikasi agar tidak lupa membackup data', 'Notification so you don’t forget to back up')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -220,8 +237,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
             ListTile(
               leading: const Icon(Icons.event_available_outlined),
-              title: const Text('Pengingat Cicilan & Anggaran'),
-              subtitle: const Text('Jatuh tempo cicilan/utang dan batas anggaran'),
+              title: Text(tr('Pengingat Cicilan & Anggaran', 'Installment & budget reminders')),
+              subtitle: Text(tr('Jatuh tempo cicilan/utang dan batas anggaran', 'Due dates and budget limits')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -231,8 +248,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
             ListTile(
               leading: const Icon(Icons.notifications_active_outlined),
-              title: const Text('Pengingat Pajak'),
-              subtitle: const Text('Pajak kendaraan, PBB, lapor SPT, dll.'),
+              title: Text(tr('Pengingat Pajak', 'Tax reminders')),
+              subtitle: Text(tr('Pajak kendaraan, PBB, lapor SPT, dll.', 'Vehicle tax, property tax, annual filing, etc.')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -241,11 +258,11 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
             const Divider(),
-            const _SectionHeader(title: 'Data'),
+            _SectionHeader(title: tr('Data', 'Data')),
             ListTile(
               leading: const Icon(Icons.description_outlined),
-              title: const Text('Ekspor Laporan'),
-              subtitle: const Text('Ringkasan dan transaksi ke PDF atau CSV'),
+              title: Text(tr('Ekspor Laporan', 'Export report')),
+              subtitle: Text(tr('Ringkasan dan transaksi ke PDF atau CSV', 'Summary and transactions to PDF or CSV')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -255,8 +272,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
             ListTile(
               leading: const Icon(Icons.import_export_outlined),
-              title: const Text('Export & Import Data'),
-              subtitle: const Text('Backup atau pulihkan seluruh data, dengan enkripsi opsional'),
+              title: Text(tr('Export & Import Data', 'Export & import data')),
+              subtitle: Text(tr('Backup atau pulihkan seluruh data, dengan enkripsi opsional', 'Back up or restore all data, with optional encryption')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.of(context).push(
@@ -267,11 +284,11 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
             const Divider(),
-            const _SectionHeader(title: 'Tentang'),
-            const ListTile(
+            _SectionHeader(title: tr('Tentang', 'About')),
+            ListTile(
               leading: Icon(Icons.info_outline),
               title: Text(AppConstants.appName),
-              subtitle: Text('Pencatat keuangan pribadi, 100% offline.'),
+              subtitle: Text(tr('Pencatat keuangan pribadi, 100% offline.', 'Personal finance tracker, 100% offline.')),
             ),
           ],
         ),

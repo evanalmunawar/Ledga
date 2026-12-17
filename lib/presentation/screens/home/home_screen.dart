@@ -14,6 +14,7 @@ import '../net_worth/net_worth_screen.dart';
 import '../reports/reports_screen.dart';
 import '../transactions/add_transaction_sheet.dart';
 import '../transactions/transaction_detail_screen.dart';
+import '../../../core/l10n/l10n.dart';
 
 /// Layar beranda: menampilkan ringkasan saldo dan transaksi terbaru.
 class HomeScreen extends ConsumerWidget {
@@ -39,25 +40,25 @@ class HomeScreen extends ConsumerWidget {
             icon: Icon(ref.watch(hideBalanceProvider)
                 ? Icons.visibility_off_outlined
                 : Icons.visibility_outlined),
-            tooltip: 'Sembunyikan saldo',
+            tooltip: tr('Sembunyikan saldo', 'Hide balance'),
             onPressed: () => ref.read(hideBalanceProvider.notifier).toggle(),
           ),
           IconButton(
             icon: const Icon(Icons.credit_card),
-            tooltip: 'Tagihan & arus kas',
+            tooltip: tr('Tagihan & arus kas', 'Bills & cash flow'),
             onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const CashFlowScreen())),
           ),
           IconButton(
             icon: const Icon(Icons.account_balance_wallet_outlined),
-            tooltip: 'Kekayaan bersih',
+            tooltip: tr('Kekayaan bersih', 'Net worth'),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const NetWorthScreen()),
             ),
           ),
           IconButton(
             icon: const Icon(Icons.pie_chart_outline),
-            tooltip: 'Laporan',
+            tooltip: tr('Laporan', 'Reports'),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const ReportsScreen()),
             ),
@@ -87,9 +88,9 @@ class HomeScreen extends ConsumerWidget {
                   color: AppColors.expense.withOpacity(0.1),
                   child: ListTile(
                     leading: const Icon(Icons.warning_amber_rounded, color: AppColors.expense),
-                    title: const Text('Kurs USD belum diatur'),
-                    subtitle: const Text(
-                      'Saldo akun USD belum ikut terhitung di total saldo. Atur kursnya.',
+                    title: Text(tr('Kurs USD belum diatur', 'USD rate not set')),
+                    subtitle: Text(
+                      tr('Saldo akun USD belum ikut terhitung di total saldo. Atur kursnya.', 'USD balances are not included in the total yet. Set the rate.'),
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
@@ -106,7 +107,7 @@ class HomeScreen extends ConsumerWidget {
               const QuickTemplates(),
               const SizedBox(height: 24),
               Text(
-                'Transaksi terbaru',
+                tr('Transaksi terbaru', 'Recent transactions'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 12),
@@ -153,7 +154,7 @@ class HomeScreen extends ConsumerWidget {
                   padding: EdgeInsets.symmetric(vertical: 32),
                   child: Center(child: CircularProgressIndicator()),
                 ),
-                error: (e, st) => Text('Gagal memuat transaksi: $e'),
+                error: (e, st) => Text(tr('Gagal memuat transaksi: $e', 'Failed to load transactions: $e')),
               ),
             ],
           ),
@@ -188,7 +189,7 @@ class _EmptyTransactionsPlaceholder extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Belum ada transaksi.\nTekan tombol + untuk mulai mencatat.',
+              tr('Belum ada transaksi.\nTekan tombol + untuk mulai mencatat.', 'No transactions yet.\nTap + to start recording.'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.outline,

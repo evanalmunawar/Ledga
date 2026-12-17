@@ -5,6 +5,7 @@ import '../providers/hide_balance_provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/l10n/l10n.dart';
 
 /// Kartu besar di beranda yang menampilkan total saldo, pemasukan, dan
 /// pengeluaran bulan berjalan.
@@ -38,7 +39,7 @@ class BalanceSummaryCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Total saldo',
+            tr('Total saldo', 'Total balance'),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Colors.white70,
                 ),
@@ -56,7 +57,7 @@ class BalanceSummaryCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: _SummaryItem(
-                  label: 'Pemasukan',
+                  label: tr('Pemasukan', 'Income'),
                   amount: totalIncome,
                   icon: Icons.arrow_downward_rounded,
                 ),
@@ -64,7 +65,7 @@ class BalanceSummaryCard extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _SummaryItem(
-                  label: 'Pengeluaran',
+                  label: tr('Pengeluaran', 'Expenses'),
                   amount: totalExpense,
                   icon: Icons.arrow_upward_rounded,
                 ),
