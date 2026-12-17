@@ -183,7 +183,9 @@ jobs:
         include:
           - { platform: linux, os: ubuntu-latest, file: ledga-linux-x64.tar.gz }
           - { platform: windows, os: windows-2022, file: ledga-windows-x64.zip }
-          - { platform: macos, os: macos-latest, file: ledga-macos.zip }
+          # Runner Intel: antrean arm64 (macos-latest) sering penuh sampai job dibatalkan.
+          # Flutter tetap menghasilkan app universal (Intel + Apple Silicon).
+          - { platform: macos, os: macos-15-intel, file: ledga-macos.zip }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
