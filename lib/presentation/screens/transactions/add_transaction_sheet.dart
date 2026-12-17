@@ -1,12 +1,19 @@
+// ignore: unnecessary_import
+import 'dart:typed_data';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart' show ImageSource;
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/icon_mapper.dart';
+import '../../../core/utils/receipt_parser.dart';
+import '../../../data/backup/receipt_store.dart';
+import '../../../data/ocr/receipt_scanner.dart';
 import '../../../data/repositories/transaction_detail_repository.dart';
 import '../../providers/budget_alert.dart';
 import '../../providers/data_providers.dart';
@@ -74,6 +81,13 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
   // Field bebas: tiap item = [controller label, controller nilai].
   final List<List<TextEditingController>> _extra = [];
   bool _hasDetail = false;
+  final _detailCtl = ExpansionTileController();
+
+  // Scan struk (OCR di perangkat). Hanya untuk transaksi baru.
+  Uint8List? _receiptBytes;
+  ParsedReceipt? _scanned;
+  bool _isScanning = false;
+  String? _scanError;
 
   @override
   void initState() {
@@ -100,9 +114,14 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
         fill('fundSource', d.fundSource);
         fill('acquirer', d.acquirer);
         final fee = d.fee;
-        fill('fee', fee == null
-            ? null
-            : (fee == fee.roundToDouble() ? fee.toStringAsFixed(0) : fee.toString()));
+        fill(
+          'fee',
+          fee == null
+              ? null
+              : (fee == fee.roundToDouble()
+                    ? fee.toStringAsFixed(0)
+                    : fee.toString()),
+        );
         fill('merchant', d.merchant);
         fill('merchantPan', d.merchantPan);
         fill('customerPan', d.customerPan);
@@ -132,6 +151,196 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
     super.dispose();
   }
 
+  Future<void> _runScan(ImageSource source) async {
+    setState(() {
+      _isScanning = true;
+      _scanError = null;
+    });
+    try {
+      final r = await ReceiptScanner.scan(source);
+      if (!mounted) return;
+      if (r == null) {
+        setState(() => _isScanning = false);
+        return;
+      }
+      final parsed = ReceiptParser.parseBest([r.rowsText, r.rawText]);
+      setState(() {
+        _isScanning = false;
+        _receiptBytes = r.imageBytes;
+        _scanned = parsed;
+        _applyScan(parsed);
+      });
+      if (parsed.hasDetail) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          try {
+            _detailCtl.expand();
+          } catch (_) {}
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isScanning = false;
+        _scanError = 'Gagal memproses gambar. Coba foto yang lebih jelas.';
+      });
+    }
+  }
+
+  /// Mengisi form dari hasil OCR. Hanya field yang terbaca yang diisi.
+  void _applyScan(ParsedReceipt p) {
+    String num(double v) =>
+        v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
+    final amount = p.amount;
+    if (amount != null) _amountController.text = num(amount);
+    final d = p.date;
+    if (d != null) {
+      _selectedDate = DateTime(
+        d.year,
+        d.month,
+        d.day,
+        p.hour ?? _selectedDate.hour,
+        p.minute ?? _selectedDate.minute,
+      );
+    }
+    void fill(String key, String? v) {
+      if (v != null) _dc[key]!.text = v;
+    }
+
+    fill('merchant', p.merchant);
+    fill('externalId', p.externalId);
+    fill('referenceNumber', p.referenceNumber);
+    fill('terminalId', p.terminalId);
+    fill('acquirer', p.acquirer);
+    fill('fromName', p.fromName);
+    fill('fundSource', p.fundSource);
+    fill('merchantPan', p.merchantPan);
+    fill('customerPan', p.customerPan);
+    final fee = p.fee;
+    if (fee != null) _dc['fee']!.text = num(fee);
+    final merchant = p.merchant;
+    if (merchant != null && _noteController.text.trim().isEmpty) {
+      _noteController.text = merchant;
+    }
+    for (final e in p.extra) {
+      final exists = _extra.any((pair) => pair[0].text.trim() == e.key);
+      if (!exists) {
+        _extra.add([
+          TextEditingController(text: e.key),
+          TextEditingController(text: e.value),
+        ]);
+      }
+    }
+  }
+
+  String _scanSummary(ParsedReceipt p) {
+    if (p.isEmpty) {
+      return 'Teks struk tidak terbaca. Coba foto lebih dekat, terang, dan '
+          'tidak miring, atau isi manual.';
+    }
+    final filled = <String>[
+      if (p.amount != null) 'jumlah',
+      if (p.date != null) p.hour != null ? 'tanggal & jam' : 'tanggal',
+      if (p.merchant != null) 'merchant',
+      if (p.hasDetail) 'detail',
+    ];
+    final b = StringBuffer(
+      'Terisi: ${filled.isEmpty ? '-' : filled.join(', ')}. '
+      'Periksa dulu sebelum menyimpan.',
+    );
+    if (p.amount == null) {
+      b.write(' Jumlah tidak ditemukan, isi manual.');
+    } else if (p.amountGuessed) {
+      b.write(' Jumlah hanya ditebak dari angka terbesar, pastikan benar.');
+    }
+    return b.toString();
+  }
+
+  Widget _scanSection(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final p = _scanned;
+    final bytes = _receiptBytes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _isScanning
+                    ? null
+                    : () => _runScan(ImageSource.camera),
+                icon: const Icon(Icons.document_scanner_outlined),
+                label: const Text('Scan struk'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _isScanning
+                    ? null
+                    : () => _runScan(ImageSource.gallery),
+                icon: const Icon(Icons.photo_library_outlined),
+                label: const Text('Dari galeri'),
+              ),
+            ),
+          ],
+        ),
+        if (_isScanning)
+          const Padding(
+            padding: EdgeInsets.only(top: 12),
+            child: LinearProgressIndicator(),
+          ),
+        if (_scanError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(_scanError!, style: TextStyle(color: scheme.error)),
+          ),
+        if (bytes != null && p != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.memory(
+                      bytes,
+                      width: 56,
+                      height: 56,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      _scanSummary(p),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Lepas foto struk',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.close, size: 18),
+                    onPressed: () => setState(() {
+                      _receiptBytes = null;
+                      _scanned = null;
+                    }),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
@@ -141,8 +350,15 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
     );
     if (picked != null) {
       // Jam dan menit yang sudah ada dipertahankan.
-      setState(() => _selectedDate = DateTime(picked.year, picked.month,
-          picked.day, _selectedDate.hour, _selectedDate.minute));
+      setState(
+        () => _selectedDate = DateTime(
+          picked.year,
+          picked.month,
+          picked.day,
+          _selectedDate.hour,
+          _selectedDate.minute,
+        ),
+      );
     }
   }
 
@@ -152,8 +368,15 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
       initialTime: TimeOfDay.fromDateTime(_selectedDate),
     );
     if (picked != null) {
-      setState(() => _selectedDate = DateTime(_selectedDate.year,
-          _selectedDate.month, _selectedDate.day, picked.hour, picked.minute));
+      setState(
+        () => _selectedDate = DateTime(
+          _selectedDate.year,
+          _selectedDate.month,
+          _selectedDate.day,
+          picked.hour,
+          picked.minute,
+        ),
+      );
     }
   }
 
@@ -186,13 +409,16 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
 
   Widget _detailSection() {
     return ExpansionTile(
+      controller: _detailCtl,
       tilePadding: EdgeInsets.zero,
       initiallyExpanded: _hasDetail,
       maintainState: true,
       shape: const Border(),
       collapsedShape: const Border(),
       title: const Text('Detail tambahan (opsional)'),
-      subtitle: const Text('Judul, merchant, ID transaksi, nomor referensi, dll.'),
+      subtitle: const Text(
+        'Judul, merchant, ID transaksi, nomor referensi, dll.',
+      ),
       childrenPadding: const EdgeInsets.only(top: 8, bottom: 8),
       children: [
         for (final e in _detailLabels.entries)
@@ -227,7 +453,9 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                   child: TextFormField(
                     controller: _extra[i][0],
                     decoration: const InputDecoration(
-                        labelText: 'Nama field', border: OutlineInputBorder()),
+                      labelText: 'Nama field',
+                      border: OutlineInputBorder(),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -235,7 +463,9 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                   child: TextFormField(
                     controller: _extra[i][1],
                     decoration: const InputDecoration(
-                        labelText: 'Isi', border: OutlineInputBorder()),
+                      labelText: 'Isi',
+                      border: OutlineInputBorder(),
+                    ),
                   ),
                 ),
                 IconButton(
@@ -252,8 +482,12 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
-            onPressed: () => setState(() =>
-                _extra.add([TextEditingController(), TextEditingController()])),
+            onPressed: () => setState(
+              () => _extra.add([
+                TextEditingController(),
+                TextEditingController(),
+              ]),
+            ),
             icon: const Icon(Icons.add),
             label: const Text('Tambah field lain'),
           ),
@@ -280,7 +514,9 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
     final existing = widget.existing;
     if (existing != null) {
       final isTransfer = _type == 'transfer';
-      await ref.read(transactionRepositoryProvider).updateTransaction(
+      await ref
+          .read(transactionRepositoryProvider)
+          .updateTransaction(
             existing.copyWith(
               type: _type,
               amount: amount,
@@ -306,7 +542,9 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
           )
         : null;
     final newId = const Uuid().v4();
-    await ref.read(transactionRepositoryProvider).addTransaction(
+    await ref
+        .read(transactionRepositoryProvider)
+        .addTransaction(
           id: newId,
           type: _type,
           amount: amount,
@@ -316,6 +554,13 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
           date: _selectedDate,
         );
     await detailRepo.save(newId, _buildDetail());
+    final receipt = _receiptBytes;
+    if (receipt != null) {
+      // Foto struk dari scan disimpan sebagai foto struk transaksi ini.
+      try {
+        await (await ReceiptStore.file(newId)).writeAsBytes(receipt);
+      } catch (_) {}
+    }
     if (budgetCheck != null) await notifyBudgetAlert(ref, budgetCheck);
 
     if (mounted) {
@@ -373,40 +618,50 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
 
                 // Pilihan tipe: pengeluaran / pemasukan
                 if (_type == 'transfer')
-                  Text('Edit transfer', style: Theme.of(context).textTheme.titleMedium)
+                  Text(
+                    'Edit transfer',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  )
                 else
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(
-                      value: 'expense',
-                      label: Text('Pengeluaran'),
-                      icon: Icon(Icons.arrow_upward_rounded),
-                    ),
-                    ButtonSegment(
-                      value: 'income',
-                      label: Text('Pemasukan'),
-                      icon: Icon(Icons.arrow_downward_rounded),
-                    ),
-                  ],
-                  selected: {_type},
-                  onSelectionChanged: (selection) {
-                    setState(() {
-                      _type = selection.first;
-                      _selectedCategoryId = null;
-                    });
-                  },
-                ),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(
+                        value: 'expense',
+                        label: Text('Pengeluaran'),
+                        icon: Icon(Icons.arrow_upward_rounded),
+                      ),
+                      ButtonSegment(
+                        value: 'income',
+                        label: Text('Pemasukan'),
+                        icon: Icon(Icons.arrow_downward_rounded),
+                      ),
+                    ],
+                    selected: {_type},
+                    onSelectionChanged: (selection) {
+                      setState(() {
+                        _type = selection.first;
+                        _selectedCategoryId = null;
+                      });
+                    },
+                  ),
                 const SizedBox(height: 20),
+
+                if (widget.existing == null && ReceiptScanner.isSupported)
+                  _scanSection(context),
 
                 TextFormField(
                   controller: _amountController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   style: Theme.of(context).textTheme.headlineSmall,
                   decoration: InputDecoration(
                     labelText: 'Jumlah',
-                    prefixText: allAccounts.any((a) =>
-                            a.id == _selectedAccountId && a.currency == 'USD')
+                    prefixText:
+                        allAccounts.any(
+                          (a) =>
+                              a.id == _selectedAccountId && a.currency == 'USD',
+                        )
                         ? 'US\$ '
                         : 'Rp ',
                     border: const OutlineInputBorder(),
@@ -424,86 +679,90 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                 const SizedBox(height: 16),
 
                 if (_type != 'transfer') ...[
-                Text('Akun', style: Theme.of(context).textTheme.labelLarge),
-                const SizedBox(height: 8),
-                if (transactableAccounts.isEmpty)
-                  Text(
-                    'Belum ada akun. Tambahkan akun terlebih dahulu di tab Dompet.',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  )
-                else
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: transactableAccounts.map((account) {
-                      final isSelected = _selectedAccountId == account.id;
-                      // Kantong ditampilkan dengan nama dompet induknya
-                      // supaya tidak membingungkan kalau ada beberapa
-                      // Kantong bernama mirip di dompet berbeda (mis. dua
-                      // "Kantong Utama" di dua dompet yang berbeda).
-                      final parentId = account.parentAccountId;
-                      final label = parentId != null
-                          ? '${account.name} • ${allAccounts.firstWhere(
-                                (a) => a.id == parentId,
-                                orElse: () => account,
-                              ).name}'
-                          : account.name;
-                      return ChoiceChip(
-                        avatar: parentId != null
-                            ? const Icon(Icons.savings_outlined, size: 16)
-                            : null,
-                        label: Text(label),
-                        selected: isSelected,
-                        onSelected: (_) {
-                          setState(() => _selectedAccountId = account.id);
-                        },
-                      );
-                    }).toList(),
-                  ),
-                const SizedBox(height: 16),
-
-                Text('Kategori', style: Theme.of(context).textTheme.labelLarge),
-                const SizedBox(height: 8),
-                categoriesAsync.when(
-                  data: (categories) {
-                    return Wrap(
+                  Text('Akun', style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                  if (transactableAccounts.isEmpty)
+                    Text(
+                      'Belum ada akun. Tambahkan akun terlebih dahulu di tab Dompet.',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    )
+                  else
+                    Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: categories.map((cat) {
-                        final isSelected = _selectedCategoryId == cat.id;
+                      children: transactableAccounts.map((account) {
+                        final isSelected = _selectedAccountId == account.id;
+                        // Kantong ditampilkan dengan nama dompet induknya
+                        // supaya tidak membingungkan kalau ada beberapa
+                        // Kantong bernama mirip di dompet berbeda (mis. dua
+                        // "Kantong Utama" di dua dompet yang berbeda).
+                        final parentId = account.parentAccountId;
+                        final label = parentId != null
+                            ? '${account.name} • ${allAccounts.firstWhere((a) => a.id == parentId, orElse: () => account).name}'
+                            : account.name;
                         return ChoiceChip(
-                          avatar: Icon(
-                            IconMapper.fromName(cat.iconName),
-                            size: 18,
-                          ),
-                          label: Text(cat.name),
+                          avatar: parentId != null
+                              ? const Icon(Icons.savings_outlined, size: 16)
+                              : null,
+                          label: Text(label),
                           selected: isSelected,
                           onSelected: (_) {
-                            setState(() => _selectedCategoryId = cat.id);
+                            setState(() => _selectedAccountId = account.id);
                           },
                         );
                       }).toList(),
-                    );
-                  },
-                  loading: () => const LinearProgressIndicator(),
-                  error: (e, st) => Text('Gagal memuat kategori: $e'),
-                ),
-                const SizedBox(height: 16),
+                    ),
+                  const SizedBox(height: 16),
+
+                  Text(
+                    'Kategori',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  categoriesAsync.when(
+                    data: (categories) {
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: categories.map((cat) {
+                          final isSelected = _selectedCategoryId == cat.id;
+                          return ChoiceChip(
+                            avatar: Icon(
+                              IconMapper.fromName(cat.iconName),
+                              size: 18,
+                            ),
+                            label: Text(cat.name),
+                            selected: isSelected,
+                            onSelected: (_) {
+                              setState(() => _selectedCategoryId = cat.id);
+                            },
+                          );
+                        }).toList(),
+                      );
+                    },
+                    loading: () => const LinearProgressIndicator(),
+                    error: (e, st) => Text('Gagal memuat kategori: $e'),
+                  ),
+                  const SizedBox(height: 16),
                 ],
 
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.calendar_today_outlined),
-                  title: Text(DateFormat('d MMMM yyyy', 'id_ID').format(_selectedDate)),
+                  title: Text(
+                    DateFormat('d MMMM yyyy', 'id_ID').format(_selectedDate),
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _pickDate,
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.access_time),
-                  title: Text(DateFormat('HH:mm', 'id_ID').format(_selectedDate)),
+                  title: Text(
+                    DateFormat('HH:mm', 'id_ID').format(_selectedDate),
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _pickTime,
                 ),
@@ -528,8 +787,8 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                       backgroundColor: _type == 'expense'
                           ? AppColors.expense
                           : _type == 'income'
-                              ? AppColors.income
-                              : null,
+                          ? AppColors.income
+                          : null,
                     ),
                     onPressed: _isSaving ? null : _save,
                     child: _isSaving

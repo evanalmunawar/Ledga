@@ -48,6 +48,12 @@ dependencies:
   # hash di perangkat). Dikunci ke 2.x yang cocok dengan Flutter 3.29.
   local_auth: ^2.3.0
 
+  # Scan struk (OCR): foto/gambar struk dibaca langsung di perangkat dengan
+  # Google ML Kit (model sudah ikut di aplikasi, tanpa internet). Hanya aktif
+  # di Android/iOS; di desktop tombol scan disembunyikan.
+  google_mlkit_text_recognition: ^0.15.0
+  image_picker: ^1.1.2
+
   # Pengingat (notifikasi lokal terjadwal, tetap 100% offline).
   # Dikunci ke 19.x karena CI memakai Flutter 3.29; versi 20+ menuntut
   # Flutter lebih baru. timezone sudah ikut sebagai dependensi plugin; versi

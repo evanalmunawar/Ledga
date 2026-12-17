@@ -5,6 +5,7 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Scan struk (OCR) di form tambah transaksi: foto struk atau pilih gambar dari galeri (termasuk screenshot m-banking/e-wallet), teks dibaca di perangkat dengan Google ML Kit tanpa internet, lalu jumlah, tanggal & jam, merchant, ID transaksi, nomor referensi, ID terminal, nomor kartu, dan biaya admin diisikan otomatis ke form untuk diperiksa sebelum disimpan. Foto otomatis jadi foto struk transaksi. Hanya Android/iOS; satu struk = satu transaksi
 - Sesuaikan saldo dompet/Kantong, template transaksi cepat di Beranda, dan shortcut "Tambah pengeluaran" pada ikon aplikasi
 - Pengingat cicilan, utang, dan piutang: notifikasi H-1, hari H, dan harian bila terlambat; peringatan saat pengeluaran mencapai 80% dan 100% anggaran kategori (opsional, tiap-tiap bisa dimatikan)
 - Kekayaan bersih: total aset (dompet, investasi, piutang) dikurangi utang, dengan grafik tren dari snapshot harian otomatis. Skema database naik ke versi 15

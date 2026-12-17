@@ -9,3 +9,11 @@
 -keep class com.dexterous.** { *; }
 -keepattributes Signature
 -keepattributes *Annotation*
+
+# Scan struk (google_mlkit_text_recognition). Plugin merujuk opsi skrip
+# non-Latin (Mandarin, Devanagari, Jepang, Korea) yang tidak kita sertakan;
+# tanpa ini R8 gagal di build release dengan "Missing class".
+-dontwarn com.google.mlkit.vision.text.chinese.**
+-dontwarn com.google.mlkit.vision.text.devanagari.**
+-dontwarn com.google.mlkit.vision.text.japanese.**
+-dontwarn com.google.mlkit.vision.text.korean.**
