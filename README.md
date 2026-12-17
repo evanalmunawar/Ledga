@@ -2,7 +2,7 @@
 
 **Ledga** adalah aplikasi pencatat keuangan pribadi yang **100% offline**. Semua data kamu — pemasukan, pengeluaran, dan (segera) investasi — tersimpan sepenuhnya di perangkatmu sendiri. Tidak ada akun, tidak ada server, tidak ada data yang dikirim ke mana pun.
 
-[![Build Android](https://github.com/evanalmunawar/Ledga/actions/workflows/build-android.yml/badge.svg)](https://github.com/evanalmunawar/Ledga/actions/workflows/build-android.yml)
+[![Build](https://github.com/evanalmunawar/Ledga/actions/workflows/build.yml/badge.svg)](https://github.com/evanalmunawar/Ledga/actions/workflows/build.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 ## Unduh
