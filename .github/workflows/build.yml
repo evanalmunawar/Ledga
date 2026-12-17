@@ -208,6 +208,13 @@ jobs:
       - name: Jangan anggap peringatan sebagai error (Linux)
         if: matrix.platform == 'linux'
         run: sed -i 's/ -Werror//' linux/CMakeLists.txt && grep -n "Wall" linux/CMakeLists.txt
+      # Taskbar mencocokkan jendela dengan file .desktop lewat nama ini.
+      - name: Samakan identitas jendela (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          F=$(find linux -name my_application.cc)
+          grep -q g_set_prgname "$F" || sed -i '/return MY_APPLICATION(g_object_new/i g_set_prgname(APPLICATION_ID);' "$F"
+          grep -n g_set_prgname "$F"
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
       - name: Pasang ikon aplikasi (Windows, macOS)
@@ -224,10 +231,12 @@ jobs:
           mkdir -p deb/DEBIAN deb/opt/ledga deb/usr/bin deb/usr/share/applications
           cp -r build/linux/x64/release/bundle/. deb/opt/ledga/
           mkdir -p deb/usr/share/pixmaps
-          cp assets/icon/app_icon.png deb/usr/share/pixmaps/ledga.png
+          cp packaging/icon_rounded.png deb/usr/share/pixmaps/ledga.png
+          mkdir -p deb/usr/share/icons/hicolor/256x256/apps
+          convert packaging/icon_rounded.png -resize 256x256 deb/usr/share/icons/hicolor/256x256/apps/ledga.png 2>/dev/null || cp packaging/icon_rounded.png deb/usr/share/icons/hicolor/256x256/apps/ledga.png
           ln -s /opt/ledga/ledga deb/usr/bin/ledga
           printf '%s\n' 'Package: ledga' "Version: $VERSION" 'Architecture: amd64' 'Maintainer: Evan Al Munawar <noreply@users.noreply.github.com>' 'Depends: libgtk-3-0 | libgtk-3-0t64, libsecret-1-0, zenity' 'Description: Pencatat keuangan offline' > deb/DEBIAN/control
-          printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Ledga' 'Exec=/opt/ledga/ledga' 'Icon=ledga' 'StartupWMClass=ledga' 'Categories=Office;Finance;' > deb/usr/share/applications/ledga.desktop
+          printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Ledga' 'Exec=/opt/ledga/ledga' 'Icon=ledga' 'StartupWMClass=my.id.evanalmunawar.ledga' 'Categories=Office;Finance;' > deb/usr/share/applications/my.id.evanalmunawar.ledga.desktop
           dpkg-deb --build --root-owner-group deb ledga-linux-amd64.deb
       - name: Kemas (Windows)
         if: matrix.platform == 'windows'
