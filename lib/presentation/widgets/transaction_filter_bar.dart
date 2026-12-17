@@ -46,6 +46,8 @@ class _TransactionFilterBarState extends ConsumerState<TransactionFilterBar> {
         Expanded(
           child: TextField(
             controller: _controller,
+            // Ketuk di luar kolom: lepas fokus dan tutup keyboard.
+            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
             onChanged: (v) => ref.read(txSearchQueryProvider.notifier).state = v,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(

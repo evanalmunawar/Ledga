@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -62,7 +63,7 @@ class BackupRepository {
     final plainBytes = utf8.encode(jsonEncode(json));
 
     final recoveryCode = _crypto.generateRecoveryCode();
-    final encryptedJson = await _crypto.encrypt(
+    final encryptedJson = await _encryptInBackground(
       plainJsonBytes: plainBytes,
       password: password,
       recoveryCode: recoveryCode,
@@ -145,3 +146,16 @@ class BackupRepository {
     }
   }
 }
+
+/// PBKDF2 berat, jadi dijalankan di isolate supaya tampilan tidak membeku.
+/// Fungsi top-level agar closure tidak ikut membawa database.
+Future<Map<String, dynamic>> _encryptInBackground({
+  required List<int> plainJsonBytes,
+  required String password,
+  required String recoveryCode,
+}) =>
+    Isolate.run(() => BackupCrypto().encrypt(
+          plainJsonBytes: plainJsonBytes,
+          password: password,
+          recoveryCode: recoveryCode,
+        ));

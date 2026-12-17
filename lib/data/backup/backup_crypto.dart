@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -133,6 +134,12 @@ class BackupCrypto {
   Future<List<int>> decryptWithPassword({
     required Map<String, dynamic> encryptedJson,
     required String password,
+  }) =>
+      _decryptInBackground(encryptedJson, password);
+
+  Future<List<int>> _decryptWithPasswordHere({
+    required Map<String, dynamic> encryptedJson,
+    required String password,
   }) {
     return _decrypt(
       encryptedJson: encryptedJson,
@@ -213,3 +220,8 @@ class BackupDecryptException implements Exception {
   @override
   String toString() => message;
 }
+
+Future<List<int>> _decryptInBackground(
+        Map<String, dynamic> encryptedJson, String password) =>
+    Isolate.run(() => BackupCrypto()._decryptWithPasswordHere(
+        encryptedJson: encryptedJson, password: password));

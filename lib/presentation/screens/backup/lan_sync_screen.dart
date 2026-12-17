@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -79,14 +80,28 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
   }
 
   Future<void> _send() async {
+    final host = _host.text.trim();
+    final code = _code.text.trim().toUpperCase();
+    if (host.isEmpty || code.isEmpty) {
+      return _show('Isi alamat IP dan kode dulu.');
+    }
+    if (InternetAddress.tryParse(host) == null) {
+      return _show('Alamat IP tidak valid. Contoh: 192.168.1.10');
+    }
+    if (code.length != 8) return _show('Kode harus 8 karakter.');
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _busy = true;
-      _info = 'Mengirim...';
+      _info = 'Mengirim... di penerima, pilih "Timpa" saat ditanya.';
     });
     try {
-      await LanSync.send(ref.read(backupRepositoryProvider), _host.text.trim(),
-          _code.text.trim().toUpperCase());
+      await LanSync.send(ref.read(backupRepositoryProvider), host, code);
       _show('Terkirim.');
+    } on SocketException {
+      _show('Tidak bisa terhubung. Cek alamat IP, WiFi, dan pastikan '
+          'penerima sedang menunggu.');
+    } on TimeoutException {
+      _show('Waktu habis menunggu penerima.');
     } catch (e) {
       _show('Gagal mengirim: $e');
     } finally {
@@ -133,6 +148,11 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
             onPressed: _busy ? null : _send,
             child: const Text('Kirim data perangkat ini')),
         const SizedBox(height: 16),
+        if (_busy)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: Center(child: CircularProgressIndicator()),
+          ),
         SelectableText(_info),
         TextButton(
             onPressed: _restore,
