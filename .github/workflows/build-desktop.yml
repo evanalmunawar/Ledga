@@ -20,7 +20,7 @@ jobs:
       matrix:
         include:
           - { platform: linux, os: ubuntu-latest, file: ledga-linux-x64.tar.gz }
-          - { platform: windows, os: windows-latest, file: ledga-windows-x64.zip }
+          - { platform: windows, os: windows-2022, file: ledga-windows-x64.zip }
           - { platform: macos, os: macos-latest, file: ledga-macos.zip }
     runs-on: ${{ matrix.os }}
     steps:
@@ -40,6 +40,10 @@ jobs:
       - name: Matikan sandbox macOS
         if: matrix.platform == 'macos'
         run: /usr/libexec/PlistBuddy -c "Set :com.apple.security.app-sandbox false" macos/Runner/Release.entitlements
+      # Plugin flutter_secure_storage memicu peringatan di clang baru.
+      - name: Jangan anggap peringatan sebagai error (Linux)
+        if: matrix.platform == 'linux'
+        run: sed -i 's/ -Werror//' linux/CMakeLists.txt && grep -n "Wall" linux/CMakeLists.txt
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter build ${{ matrix.platform }} --release
