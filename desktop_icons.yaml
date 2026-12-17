@@ -1,6 +1,6 @@
 # Dipakai CI untuk ikon Windows dan macOS (folder platform dibuat di CI).
 flutter_launcher_icons:
-  image_path: "assets/icon/app_icon.png"
+  image_path: "packaging/icon_rounded.png"
   android: false
   ios: false
   windows:
