@@ -212,6 +212,16 @@ jobs:
       - name: Kemas (Linux)
         if: matrix.platform == 'linux'
         run: tar -czf ${{ matrix.file }} -C build/linux/x64/release/bundle .
+      - name: Kemas .deb (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}')
+          mkdir -p deb/DEBIAN deb/opt/ledga deb/usr/bin deb/usr/share/applications
+          cp -r build/linux/x64/release/bundle/. deb/opt/ledga/
+          ln -s /opt/ledga/ledga deb/usr/bin/ledga
+          printf '%s\n' 'Package: ledga' "Version: $VERSION" 'Architecture: amd64' 'Maintainer: Evan Al Munawar <noreply@users.noreply.github.com>' 'Depends: libgtk-3-0 | libgtk-3-0t64, libsecret-1-0, zenity' 'Description: Pencatat keuangan offline' > deb/DEBIAN/control
+          printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Ledga' 'Exec=/opt/ledga/ledga' 'Categories=Office;Finance;' > deb/usr/share/applications/ledga.desktop
+          dpkg-deb --build --root-owner-group deb ledga-linux-amd64.deb
       - name: Kemas (Windows)
         if: matrix.platform == 'windows'
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath ${{ matrix.file }}
@@ -221,11 +231,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ledga-${{ matrix.platform }}
-          path: ${{ matrix.file }}
+          path: |
+            ${{ matrix.file }}
+            *.deb
       - name: Lampirkan ke rilis latest
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           prerelease: true
-          files: ${{ matrix.file }}
+          files: |
+            ${{ matrix.file }}
+            *.deb
