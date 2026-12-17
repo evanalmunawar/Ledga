@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../backup/lan_sync_screen.dart';
 import '../backup/auto_backup_screen.dart';
 import '../tools/split_bill_screen.dart';
 import '../tools/zakat_screen.dart';
@@ -96,6 +97,13 @@ class SettingsScreen extends ConsumerWidget {
                   MaterialPageRoute(builder: (_) => const BudgetsScreen()),
                 );
               },
+            ),
+            ListTile(
+              leading: const Icon(Icons.wifi),
+              title: const Text('Sinkron WiFi'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const LanSyncScreen())),
             ),
             ListTile(
               leading: const Icon(Icons.backup_outlined),
