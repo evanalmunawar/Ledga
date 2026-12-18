@@ -10,8 +10,12 @@ import 'transactions/add_transaction_sheet.dart';
 import 'transactions/transactions_screen.dart';
 import 'wallets/wallets_screen.dart';
 import '../../core/l10n/l10n.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/theme/ledga_icons.dart';
+import '../widgets/window_chrome.dart';
 
-/// Shell navigasi utama Ledga dengan bottom navigation bar.
+/// Shell navigasi utama Ledga: bar pil melayang di ponsel, sidebar melayang
+/// di layar lebar (desktop).
 class RootScreen extends StatefulWidget {
   const RootScreen({super.key});
 
@@ -52,60 +56,261 @@ class _RootScreenState extends State<RootScreen> {
     final wide = MediaQuery.sizeOf(context).width >= 800;
     final content = IndexedStack(index: _currentIndex, children: _screens);
     final items = [
-      (Icons.home_outlined, tr('Beranda', 'Home')),
-      (Icons.swap_horiz_outlined, tr('Transaksi', 'Transactions')),
-      (Icons.account_balance_wallet_outlined, tr('Dompet', 'Wallets')),
-      (Icons.trending_up_outlined, tr('Investasi', 'Investments')),
-      (Icons.settings_outlined, tr('Pengaturan', 'Settings')),
+      _NavItem(LedgaIcons.home, tr('Beranda', 'Home')),
+      _NavItem(LedgaIcons.swap, tr('Transaksi', 'Transactions')),
+      _NavItem(LedgaIcons.wallet, tr('Dompet', 'Wallets')),
+      _NavItem(LedgaIcons.trend, tr('Investasi', 'Investments')),
+      _NavItem(LedgaIcons.settings, tr('Pengaturan', 'Settings')),
     ];
+    void select(int i) => setState(() => _currentIndex = i);
+
     return Scaffold(
-      // Layar lebar (desktop) memakai navigasi samping.
+      // Layar lebar (desktop) memakai sidebar; ponsel memakai bar pil.
       body: wide
           ? Row(children: [
-              NavigationRail(
-                selectedIndex: _currentIndex,
-                onDestinationSelected: (i) => setState(() => _currentIndex = i),
-                labelType: NavigationRailLabelType.all,
-                destinations: [
-                  for (final (icon, label) in items)
-                    NavigationRailDestination(
-                        icon: Icon(icon), label: Text(label)),
-                ],
+              _Sidebar(
+                items: items,
+                selected: _currentIndex,
+                onSelect: select,
+                onAdd: () => showAddTransactionSheet(context),
               ),
-              const VerticalDivider(width: 1),
               Expanded(child: content),
             ])
           : content,
-      bottomNavigationBar: wide ? null : NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
-          setState(() => _currentIndex = index);
-        },
-        destinations: [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: tr('Beranda', 'Home'),
+      bottomNavigationBar: wide
+          ? null
+          : _PillNav(items: items, selected: _currentIndex, onSelect: select),
+    );
+  }
+}
+
+class _NavItem {
+  final String icon;
+  final String label;
+
+  const _NavItem(this.icon, this.label);
+}
+
+/// Bar navigasi bawah berbentuk pil yang melayang. Item aktif melebar dan
+/// menampilkan labelnya dengan latar kuning.
+class _PillNav extends StatelessWidget {
+  final List<_NavItem> items;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  const _PillNav({
+    required this.items,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.ledga;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        child: Container(
+          height: 68,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: l.nav,
+            borderRadius: BorderRadius.circular(34),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.swap_horiz_outlined),
-            selectedIcon: Icon(Icons.swap_horiz),
-            label: tr('Transaksi', 'Transactions'),
+          child: Row(
+            children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  flex: i == selected ? 3 : 1,
+                  child: Semantics(
+                    button: true,
+                    selected: i == selected,
+                    label: items[i].label,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => onSelect(i),
+                      child: Center(
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          height: 48,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: i == selected
+                                ? AppColors.sun
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              LedgaIcon(
+                                items[i].icon,
+                                color: i == selected
+                                    ? AppColors.ink
+                                    : l.navMuted,
+                              ),
+                              if (i == selected) ...[
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    items[i].label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                      color: AppColors.ink,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: Icon(Icons.account_balance_wallet),
-            label: tr('Dompet', 'Wallets'),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sidebar desktop: panel melayang berwarna tinta dengan logo, menu, dan
+/// tombol Catat.
+class _Sidebar extends StatelessWidget {
+  final List<_NavItem> items;
+  final int selected;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onAdd;
+
+  const _Sidebar({
+    required this.items,
+    required this.selected,
+    required this.onSelect,
+    required this.onAdd,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.ledga;
+    return Container(
+      width: 220,
+      // Di desktop, strip jendela (WindowChrome) sudah memberi jarak di atas.
+      margin: EdgeInsets.fromLTRB(16, isDesktopPlatform ? 0 : 16, 8, 16),
+      padding: const EdgeInsets.fromLTRB(14, 22, 14, 18),
+      decoration: BoxDecoration(
+        color: l.nav,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(32),
+          topRight: Radius.circular(32),
+          bottomRight: Radius.circular(32),
+          bottomLeft: Radius.circular(12),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 22),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.asset(
+                    'assets/icon/logo_mark.png',
+                    width: 44,
+                    height: 44,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Text(
+                  'Ledga',
+                  style: TextStyle(
+                    fontFamily: 'BricolageGrotesque',
+                    fontWeight: FontWeight.w800,
+                    fontSize: 24,
+                    letterSpacing: -0.5,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.trending_up_outlined),
-            selectedIcon: Icon(Icons.trending_up),
-            label: tr('Investasi', 'Investments'),
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: tr('Pengaturan', 'Settings'),
+          for (var i = 0; i < items.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Material(
+                color: i == selected ? AppColors.sun : Colors.transparent,
+                borderRadius: BorderRadius.circular(24),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(24),
+                  onTap: () => onSelect(i),
+                  child: SizedBox(
+                    height: 48,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          LedgaIcon(
+                            items[i].icon,
+                            color: i == selected ? AppColors.ink : l.navMuted,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              items[i].label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                                color:
+                                    i == selected ? AppColors.ink : l.navMuted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          const Spacer(),
+          Material(
+            color: l.tangerine,
+            borderRadius: BorderRadius.circular(26),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(26),
+              onTap: onAdd,
+              child: SizedBox(
+                height: 52,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const LedgaIcon(LedgaIcons.plus, color: AppColors.ink),
+                    const SizedBox(width: 8),
+                    Text(
+                      tr('Catat', 'Add'),
+                      style: const TextStyle(
+                        fontFamily: 'PlusJakartaSans',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),

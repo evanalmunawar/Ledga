@@ -17,10 +17,13 @@ import 'presentation/providers/repository_providers.dart';
 import 'presentation/providers/theme_provider.dart';
 import 'presentation/screens/root_screen.dart';
 import 'presentation/screens/security/app_lock_gate.dart';
+import 'presentation/widgets/window_chrome.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await L10n.load();
+  // Desktop: jendela tanpa title bar bawaan (lihat WindowChrome).
+  await setupDesktopWindow();
   runApp(const ProviderScope(child: LedgaApp()));
 }
 
@@ -49,8 +52,11 @@ class LedgaApp extends ConsumerWidget {
         Locale('en', 'US'),
       ],
       // Kunci aplikasi menutupi seluruh Navigator (termasuk dialog/sheet).
-      builder: (context, child) =>
-          AppLockGate(child: child ?? const SizedBox.shrink()),
+      // WindowChrome di paling luar supaya tombol jendela tetap bisa dipakai
+      // saat aplikasi terkunci.
+      builder: (context, child) => WindowChrome(
+        child: AppLockGate(child: child ?? const SizedBox.shrink()),
+      ),
       home: const _AppInitializer(child: RootScreen()),
     );
   }
