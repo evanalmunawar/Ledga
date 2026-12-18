@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/ledga_icons.dart';
 import '../../data/backup/quick_template_store.dart';
 import '../providers/data_providers.dart';
 import '../providers/repository_providers.dart';
+import 'ledga_tile.dart';
 
 /// Template pengeluaran sekali ketuk. Ikut tersimpan di backup.
 class QuickTemplates extends ConsumerStatefulWidget {
@@ -142,8 +144,10 @@ class _QuickTemplatesState extends ConsumerState<QuickTemplates> {
   Widget build(BuildContext context) {
     ref.watch(accountsStreamProvider);
     ref.watch(expenseCategoriesProvider);
+    final s = Theme.of(context).colorScheme;
     return Wrap(
       spacing: 8,
+      runSpacing: 8,
       children: [
         for (final t in _items)
           GestureDetector(
@@ -152,15 +156,57 @@ class _QuickTemplatesState extends ConsumerState<QuickTemplates> {
               _save();
               _snack('Template ${t['name']} dihapus');
             },
-            child: ActionChip(
-              label: Text('${t['name']} · ${(t['amount'] as num).round()}'),
-              onPressed: () => _use(t),
+            child: Material(
+              color: s.surfaceContainer,
+              borderRadius: BorderRadius.circular(20),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => _use(t),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      LedgaTile(
+                        markup: LedgaIcons.receipt,
+                        colors: TileColors.sun(context),
+                        size: 32,
+                        radius: 12,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${t['name']} · ${(t['amount'] as num).round()}',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
-        ActionChip(
-          avatar: const Icon(Icons.add, size: 18),
-          label: const Text('Template'),
-          onPressed: _add,
+        Material(
+          color: Colors.transparent,
+          shape: StadiumBorder(
+            side: BorderSide(color: s.outlineVariant, width: 1.5),
+          ),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: _add,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LedgaIcon(LedgaIcons.plus, size: 18, color: s.onSurface),
+                  const SizedBox(width: 6),
+                  const Text('Template',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 13)),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     );

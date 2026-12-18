@@ -167,6 +167,26 @@ final monthlyIncomeProvider = Provider<double>((ref) {
   });
 });
 
+/// Pengeluaran 7 hari terakhir dalam IDR; indeks 6 adalah hari ini.
+final weeklyExpenseProvider = Provider<List<double>>((ref) {
+  final transactions = ref.watch(transactionsStreamProvider).value ?? [];
+  final currencyMap = ref.watch(_accountCurrencyMapProvider);
+  final usdToIdrRate = ref.watch(exchangeRateProvider).rate;
+  final now = DateTime.now();
+  final today = DateTime.utc(now.year, now.month, now.day);
+  final days = List<double>.filled(7, 0);
+  for (final tx in transactions) {
+    if (tx.type != 'expense') continue;
+    final day = DateTime.utc(tx.date.year, tx.date.month, tx.date.day);
+    final diff = today.difference(day).inDays;
+    if (diff < 0 || diff > 6) continue;
+    final currency = currencyMap[tx.accountId] ?? AppConstants.currencyIdr;
+    days[6 - diff] += convertToIdr(
+        amount: tx.amount, currencyCode: currency, usdToIdrRate: usdToIdrRate);
+  }
+  return days;
+});
+
 /// Total pengeluaran bulan berjalan, dikonversi ke IDR lintas mata uang.
 /// Reaktif terhadap transaksi baru dan perubahan kurs.
 final monthlyExpenseProvider = Provider<double>((ref) {

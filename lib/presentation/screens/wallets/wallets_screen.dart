@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/ledga_icons.dart';
 import '../../../core/utils/account_type_helper.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/interest_math.dart';
@@ -11,6 +12,7 @@ import '../../../data/repositories/account_repository.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/hide_balance_provider.dart';
 import '../../providers/repository_providers.dart';
+import '../../widgets/ledga_tile.dart';
 import 'add_account_sheet.dart';
 import 'adjust_balance_dialog.dart';
 
@@ -34,28 +36,9 @@ class WalletsScreen extends ConsumerWidget {
         child: topLevelAsync.when(
           data: (accounts) {
             if (accounts.isEmpty) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.account_balance_wallet_outlined,
-                        size: 48,
-                        color: Theme.of(context).colorScheme.outline,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Belum ada dompet/akun.\nTambahkan dompet pertamamu.',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.outline,
-                            ),
-                      ),
-                    ],
-                  ),
-                ),
+              return const LedgaEmptyState(
+                markup: LedgaIcons.wallet,
+                message: 'Belum ada dompet/akun.\nTambahkan dompet pertamamu.',
               );
             }
 
@@ -243,15 +226,15 @@ class _AccountCard extends ConsumerWidget {
       color: isPocket ? Theme.of(context).colorScheme.surfaceContainerHighest : null,
       child: ListTile(
         contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-        leading: CircleAvatar(
-          radius: isPocket ? 16 : 20,
-          backgroundColor: (isPocket ? AppColors.income : AppColors.primary)
-              .withOpacity(0.15),
-          child: Icon(
-            isPocket ? Icons.savings_outlined : AccountTypeHelper.iconFor(account.type),
-            color: isPocket ? AppColors.income : AppColors.primary,
-            size: isPocket ? 16 : 24,
-          ),
+        leading: LedgaTile(
+          markup: isPocket
+              ? LedgaIcons.coins
+              : AccountTypeHelper.markupFor(account.type),
+          colors: isPocket
+              ? TileColors.sun(context)
+              : TileColors.primary(context),
+          size: isPocket ? 36 : 46,
+          radius: isPocket ? 12 : 16,
         ),
         title: Row(
           children: [
@@ -267,8 +250,8 @@ class _AccountCard extends ConsumerWidget {
             ),
             if (!isPocket && pocketCount > 0) ...[
               const SizedBox(width: 6),
-              Icon(
-                isExpanded ? Icons.expand_less : Icons.expand_more,
+              LedgaIcon(
+                isExpanded ? LedgaIcons.chevronUp : LedgaIcons.chevronDown,
                 size: 18,
                 color: Theme.of(context).colorScheme.outline,
               ),
@@ -310,7 +293,7 @@ class _AccountCard extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(Icons.copy, size: 14),
+                      const LedgaIcon(LedgaIcons.copy, size: 14),
                     ],
                   ),
                 ),
@@ -326,7 +309,7 @@ class _AccountCard extends ConsumerWidget {
                   ? '••••••'
                   : CurrencyFormatter.format(balance, currencyCode: account.currency),
               style: TextStyle(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
                 fontSize: isPocket ? 14 : 16,
               ),
             ),

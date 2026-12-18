@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/ledga_icons.dart';
 import '../../../core/utils/icon_mapper.dart';
 import '../../../core/utils/receipt_parser.dart';
 import '../../../data/backup/receipt_store.dart';
@@ -729,9 +730,11 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                         children: categories.map((cat) {
                           final isSelected = _selectedCategoryId == cat.id;
                           return ChoiceChip(
-                            avatar: Icon(
-                              IconMapper.fromName(cat.iconName),
+                            avatar: LedgaIcon(
+                              IconMapper.markup(cat.iconName),
                               size: 18,
+                              color:
+                                  Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                             label: Text(cat.name),
                             selected: isSelected,
@@ -785,10 +788,17 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                   child: FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: _type == 'expense'
-                          ? AppColors.expense
+                          ? context.ledga.expense
                           : _type == 'income'
-                          ? AppColors.income
+                          ? context.ledga.income
                           : null,
+                      // Warna koral/teal versi gelap lebih terang, jadi teks
+                      // tombolnya memakai tinta supaya tetap terbaca.
+                      foregroundColor: _type == 'transfer'
+                          ? null
+                          : (Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.ink
+                              : Colors.white),
                     ),
                     onPressed: _isSaving ? null : _save,
                     child: _isSaving

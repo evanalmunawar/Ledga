@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/ledga_icons.dart';
+
 /// Pemetaan tipe akun (disimpan sebagai string di database) ke label dan ikon.
 class AccountTypeHelper {
   AccountTypeHelper._();
@@ -21,6 +23,18 @@ class AccountTypeHelper {
     'paylater': Icons.schedule,
     'other': Icons.widgets_outlined,
   };
+
+  static const Map<String, String> markups = {
+    'cash': LedgaIcons.payments,
+    'bank': LedgaIcons.bank,
+    'eWallet': LedgaIcons.wallet,
+    'creditCard': LedgaIcons.card,
+    'paylater': LedgaIcons.clock,
+    'other': LedgaIcons.category,
+  };
+
+  /// Ikon bergaya Ledga untuk tipe akun.
+  static String markupFor(String type) => markups[type] ?? LedgaIcons.category;
 
   static String labelFor(String type) => labels[type] ?? 'Lainnya';
 

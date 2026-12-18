@@ -5,6 +5,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
+import '../../../core/theme/ledga_icons.dart';
+import '../../widgets/ledga_tile.dart';
 import '../../widgets/period_filter_bar.dart';
 import '../../widgets/transaction_filter_bar.dart';
 import '../../widgets/transaction_list_item.dart';
@@ -57,7 +59,7 @@ class TransactionsScreen extends ConsumerWidget {
                       child: _MiniSummary(
                         label: 'Pemasukan',
                         amount: totalIncome,
-                        color: AppColors.income,
+                        color: context.ledga.income,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -65,41 +67,23 @@ class TransactionsScreen extends ConsumerWidget {
                       child: _MiniSummary(
                         label: 'Pengeluaran',
                         amount: totalExpense,
-                        color: AppColors.expense,
+                        color: context.ledga.expense,
                       ),
                     ),
                   ],
                 ),
               ),
-            const Divider(height: 24),
+            const SizedBox(height: 12),
             Expanded(
               child: transactions.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.swap_horiz_outlined,
-                              size: 48,
-                              color: Theme.of(context).colorScheme.outline,
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'Tidak ada transaksi yang cocok di periode ini.',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: Theme.of(context).colorScheme.outline,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
+                  ? const LedgaEmptyState(
+                      markup: LedgaIcons.swap,
+                      message: 'Tidak ada transaksi yang cocok di periode ini.',
                     )
                   : ListView.separated(
                       itemCount: transactions.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                      separatorBuilder: (_, __) => const SizedBox(height: 2),
                       itemBuilder: (context, index) {
                         final tx = transactions[index];
                         final account =
@@ -111,7 +95,7 @@ class TransactionsScreen extends ConsumerWidget {
                           key: ValueKey(tx.id),
                           direction: DismissDirection.endToStart,
                           background: Container(
-                            color: AppColors.expense,
+                            color: context.ledga.expense,
                             alignment: Alignment.centerRight,
                             padding: const EdgeInsets.symmetric(horizontal: 20),
                             child: const Icon(Icons.delete_outline, color: Colors.white),
@@ -156,7 +140,7 @@ class TransactionsScreen extends ConsumerWidget {
         margin: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(28),
         ),
         child: SafeArea(
           top: false,
@@ -226,22 +210,22 @@ class _MiniSummary extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
+        color: color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: TextStyle(color: color, fontSize: 12),
+            style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
           ),
           Text(
             CurrencyFormatter.format(amount),
             style: TextStyle(
               color: color,
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
             ),
             overflow: TextOverflow.ellipsis,
           ),

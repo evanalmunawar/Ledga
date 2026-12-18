@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/ledga_icons.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/hide_balance_provider.dart';
 import '../../widgets/balance_summary_card.dart';
+import '../../widgets/ledga_tile.dart';
 import '../../widgets/quick_templates.dart';
 import '../../widgets/transaction_list_item.dart';
 import '../cashflow/cash_flow_screen.dart';
@@ -20,51 +21,37 @@ import '../../../core/l10n/l10n.dart';
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
+  /// Sapaan menurut jam (Indonesia, Inggris).
+  (String, String) _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 11) return ('Pagi', 'Morning');
+    if (h < 15) return ('Siang', 'Afternoon');
+    if (h < 18) return ('Sore', 'Evening');
+    return ('Malam', 'Night');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final totalBalance = ref.watch(totalBalanceProvider);
     final monthlyIncome = ref.watch(monthlyIncomeProvider);
     final monthlyExpense = ref.watch(monthlyExpenseProvider);
+    final weekExpense = ref.watch(weeklyExpenseProvider);
     final needsExchangeRate = ref.watch(totalBalanceNeedsExchangeRateProvider);
     final transactionsAsync = ref.watch(transactionsStreamProvider);
     final details = ref.watch(transactionDetailsMapProvider);
     final accountsAsync = ref.watch(accountsStreamProvider);
     final categoriesExpense = ref.watch(expenseCategoriesProvider);
     final categoriesIncome = ref.watch(incomeCategoriesProvider);
+    final hidden = ref.watch(hideBalanceProvider);
+    final scheme = Theme.of(context).colorScheme;
+    final l = context.ledga;
+    final greet = _greeting();
+    final wide = MediaQuery.sizeOf(context).width >= 800;
+
+    void open(Widget screen) =>
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(AppConstants.appName),
-        actions: [
-          IconButton(
-            icon: Icon(ref.watch(hideBalanceProvider)
-                ? Icons.visibility_off_outlined
-                : Icons.visibility_outlined),
-            tooltip: tr('Sembunyikan saldo', 'Hide balance'),
-            onPressed: () => ref.read(hideBalanceProvider.notifier).toggle(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.credit_card),
-            tooltip: tr('Tagihan & arus kas', 'Bills & cash flow'),
-            onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const CashFlowScreen())),
-          ),
-          IconButton(
-            icon: const Icon(Icons.account_balance_wallet_outlined),
-            tooltip: tr('Kekayaan bersih', 'Net worth'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const NetWorthScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.pie_chart_outline),
-            tooltip: tr('Laporan', 'Reports'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ReportsScreen()),
-            ),
-          ),
-        ],
-      ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
@@ -75,42 +62,122 @@ class HomeScreen extends ConsumerWidget {
             ref.invalidate(transactionsStreamProvider);
           },
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
             children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            tr('${greet.$1}, ini ringkasan uangmu',
+                                '${greet.$2}, here is your summary'),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          Text(
+                            'Ledga',
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineMedium
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Material(
+                      color: scheme.surfaceContainer,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () =>
+                            ref.read(hideBalanceProvider.notifier).toggle(),
+                        child: Tooltip(
+                          message: tr('Sembunyikan saldo', 'Hide balance'),
+                          child: SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: Center(
+                              child: LedgaIcon(
+                                hidden ? LedgaIcons.eyeOff : LedgaIcons.eye,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
               BalanceSummaryCard(
                 totalBalance: totalBalance,
                 totalIncome: monthlyIncome,
                 totalExpense: monthlyExpense,
+                weekExpense: weekExpense,
               ),
               if (needsExchangeRate) ...[
                 const SizedBox(height: 12),
                 Card(
-                  color: AppColors.expense.withOpacity(0.1),
+                  color: l.expenseSoft,
                   child: ListTile(
-                    leading: const Icon(Icons.warning_amber_rounded, color: AppColors.expense),
+                    leading: LedgaTile(
+                      markup: LedgaIcons.bell,
+                      colors: TileColors(l.expense, l.expenseSoft),
+                      size: 40,
+                    ),
                     title: Text(tr('Kurs USD belum diatur', 'USD rate not set')),
                     subtitle: Text(
                       tr('Saldo akun USD belum ikut terhitung di total saldo. Atur kursnya.', 'USD balances are not included in the total yet. Set the rate.'),
                     ),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => const ExchangeRateScreen(),
-                        ),
-                      );
-                    },
+                    onTap: () => open(const ExchangeRateScreen()),
                   ),
                 ),
               ],
+              const SizedBox(height: 18),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _ShortcutChip(
+                      markup: LedgaIcons.card,
+                      label: tr('Tagihan & arus kas', 'Bills & cash flow'),
+                      onTap: () => open(const CashFlowScreen()),
+                    ),
+                    const SizedBox(width: 8),
+                    _ShortcutChip(
+                      markup: LedgaIcons.wallet,
+                      label: tr('Kekayaan bersih', 'Net worth'),
+                      onTap: () => open(const NetWorthScreen()),
+                    ),
+                    const SizedBox(width: 8),
+                    _ShortcutChip(
+                      markup: LedgaIcons.pie,
+                      label: tr('Laporan', 'Reports'),
+                      onTap: () => open(const ReportsScreen()),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 16),
               const QuickTemplates(),
               const SizedBox(height: 24),
-              Text(
-                tr('Transaksi terbaru', 'Recent transactions'),
-                style: Theme.of(context).textTheme.titleMedium,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  tr('Transaksi terbaru', 'Recent transactions'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               transactionsAsync.when(
                 data: (transactions) {
                   if (transactions.isEmpty) {
@@ -124,30 +191,23 @@ class HomeScreen extends ConsumerWidget {
 
                   final recent = transactions.take(10).toList();
 
-                  return Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: recent.map((tx) {
-                        final account = accounts
-                            .where((a) => a.id == tx.accountId)
-                            .firstOrNull;
-                        final category = allCategories
-                            .where((c) => c.id == tx.categoryId)
-                            .firstOrNull;
-                        return TransactionListItem(
-                          transaction: tx,
-                          account: account,
-                          category: category,
-                          titleOverride: details[tx.id]?.title,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  TransactionDetailScreen(transactionId: tx.id),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
+                  return Column(
+                    children: recent.map((tx) {
+                      final account = accounts
+                          .where((a) => a.id == tx.accountId)
+                          .firstOrNull;
+                      final category = allCategories
+                          .where((c) => c.id == tx.categoryId)
+                          .firstOrNull;
+                      return TransactionListItem(
+                        transaction: tx,
+                        account: account,
+                        category: category,
+                        titleOverride: details[tx.id]?.title,
+                        onTap: () => open(
+                            TransactionDetailScreen(transactionId: tx.id)),
+                      );
+                    }).toList(),
                   );
                 },
                 loading: () => const Padding(
@@ -160,10 +220,17 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => showAddTransactionSheet(context),
-        child: const Icon(Icons.add),
-      ),
+      // Di desktop tombol Catat sudah ada di sidebar.
+      floatingActionButton: wide
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => showAddTransactionSheet(context),
+              icon: const LedgaIcon(LedgaIcons.plus, color: AppColors.ink),
+              label: Text(
+                tr('Catat', 'Add'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
     );
   }
 }
@@ -172,32 +239,60 @@ extension _FirstOrNullExtension<T> on Iterable<T> {
   T? get firstOrNull => isEmpty ? null : first;
 }
 
+class _ShortcutChip extends StatelessWidget {
+  final String markup;
+  final String label;
+  final VoidCallback onTap;
+
+  const _ShortcutChip({
+    required this.markup,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return Material(
+      color: s.surfaceContainer,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+          child: Row(
+            children: [
+              LedgaTile(
+                markup: markup,
+                colors: TileColors.primary(context),
+                size: 32,
+                radius: 12,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style:
+                    const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _EmptyTransactionsPlaceholder extends StatelessWidget {
   const _EmptyTransactionsPlaceholder();
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          children: [
-            Icon(
-              Icons.receipt_long_outlined,
-              size: 40,
-              color: Theme.of(context).colorScheme.outline,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              tr('Belum ada transaksi.\nTekan tombol + untuk mulai mencatat.', 'No transactions yet.\nTap + to start recording.'),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
-            ),
-          ],
-        ),
-      ),
+    return LedgaEmptyState(
+      markup: LedgaIcons.receipt,
+      message: tr(
+          'Belum ada transaksi.\nTekan tombol Catat untuk mulai mencatat.',
+          'No transactions yet.\nTap Add to start recording.'),
     );
   }
 }
