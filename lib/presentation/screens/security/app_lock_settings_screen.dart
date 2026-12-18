@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/app_lock_provider.dart';
@@ -132,7 +133,7 @@ class _AppLockSettingsScreenState extends ConsumerState<AppLockSettingsScreen> {
                 value: lock.biometricEnabled,
                 onChanged: _toggleBiometric,
               ),
-            DropdownButtonFormField<int>(
+            LedgaSelect<int>(
               value: _graceOptions.containsKey(lock.graceSeconds) ? lock.graceSeconds : 60,
               decoration: const InputDecoration(
                 labelText: 'Kunci otomatis',

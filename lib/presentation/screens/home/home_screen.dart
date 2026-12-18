@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -253,30 +254,26 @@ class _ShortcutChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    return Material(
+    return HoverSurface(
+      radius: 20,
       color: s.surfaceContainer,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-          child: Row(
-            children: [
-              LedgaTile(
-                markup: markup,
-                colors: TileColors.primary(context),
-                size: 32,
-                radius: 12,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style:
-                    const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-              ),
-            ],
-          ),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+        child: Row(
+          children: [
+            LedgaTile(
+              markup: markup,
+              colors: TileColors.primary(context),
+              size: 32,
+              radius: 12,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+            ),
+          ],
         ),
       ),
     );

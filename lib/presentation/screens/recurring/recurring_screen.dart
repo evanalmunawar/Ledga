@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
@@ -174,7 +175,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               },
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
+            LedgaSelect<String>(
               value: accounts.any((a) => a.id == _accountId) ? _accountId : null,
               decoration: const InputDecoration(labelText: 'Akun'),
               items: [
@@ -185,7 +186,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               validator: (v) => v == null ? 'Pilih akun' : null,
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
+            LedgaSelect<String>(
               key: ValueKey(_type),
               value: categories.any((c) => c.id == _categoryId) ? _categoryId : null,
               decoration: const InputDecoration(labelText: 'Kategori'),
@@ -196,7 +197,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               onChanged: (v) => _categoryId = v,
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
+            LedgaSelect<String>(
               value: _frequency,
               decoration: const InputDecoration(labelText: 'Frekuensi'),
               items: [

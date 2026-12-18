@@ -5,6 +5,7 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Redesain tampilan Fase 4 dan polesan: label kolom isian kini di dalam kotak (tidak menimpa isi), pilihan/dropdown berbentuk pil dengan menu membulat, hover dan tekan yang halus di sidebar, daftar, chip, dan tombol jendela, mengetuk area kosong melepas fokus di semua layar, Laporan/Kekayaan bersih/Kalkulator ikut gaya baru, tab berbentuk pil
 - Perbaikan: jarak antar kolom isian yang menempel (mis. Sinkron WiFi), tombol jendela desktop yang berubah jadi kotak abu-abu saat disentuh kursor (Tooltip di luar Navigator), dan bar navigasi ponsel yang terlalu renggang
 - Redesain tampilan Fase 3: Pengaturan jadi panel berkelompok dengan ubin ikon berwarna dan pemilih tema berbentuk pil, onboarding dengan ilustrasi dan indikator langkah, layar kunci dengan logo dan tombol PIN membulat, progress anggaran/target/utang lebih tebal, kartu investasi dan target/utang dengan ubin ikon, keadaan kosong yang lebih ramah, serta komponen tema tambahan (menu, tombol segmen, progress)
 - Redesain tampilan Fase 1 (fondasi): palet baru (teal laut, kuning mentega, jeruk; ungu hanya secuil) untuk tema terang dan gelap, font Bricolage Grotesque + Plus Jakarta Sans yang dibundel (offline), tema komponen baru (tombol, input, kartu, dialog, sheet), bar navigasi pil melayang di ponsel, sidebar di desktop, ikon launcher baru (struk dengan huruf L dan koin) termasuk ikon tema Android 13, dan di desktop jendela tanpa title bar bawaan dengan tombol minimize/maximize/close bergaya Ledga

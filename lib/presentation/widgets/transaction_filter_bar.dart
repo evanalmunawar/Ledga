@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/data_providers.dart';
@@ -128,7 +129,7 @@ class _FilterSheet extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<String?>(
+              LedgaSelect<String?>(
                 value: accounts.any((a) => a.id == accountId) ? accountId : null,
                 decoration: const InputDecoration(
                     labelText: 'Akun', border: OutlineInputBorder()),
@@ -142,7 +143,7 @@ class _FilterSheet extends ConsumerWidget {
                     ref.read(txAccountFilterProvider.notifier).state = v,
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String?>(
+              LedgaSelect<String?>(
                 value: categories.any((c) => c.id == categoryId) ? categoryId : null,
                 decoration: const InputDecoration(
                     labelText: 'Kategori', border: OutlineInputBorder()),

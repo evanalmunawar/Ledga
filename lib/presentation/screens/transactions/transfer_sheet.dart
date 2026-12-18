@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -203,7 +204,7 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
                     style: TextStyle(color: Theme.of(context).colorScheme.error),
                   )
                 else ...[
-                  DropdownButtonFormField<String>(
+                  LedgaSelect<String>(
                     value: _fromId,
                     decoration: const InputDecoration(
                       labelText: 'Dari',
@@ -220,7 +221,7 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
                         color: Theme.of(context).colorScheme.outline),
                   ),
                   const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
+                  LedgaSelect<String>(
                     value: _toId,
                     decoration: const InputDecoration(
                       labelText: 'Ke',

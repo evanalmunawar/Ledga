@@ -1,4 +1,5 @@
 import '../../../core/utils/save_file.dart';
+import '../../widgets/ledga_controls.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -220,7 +221,7 @@ class _ExportReportScreenState extends ConsumerState<ExportReportScreen> {
               onChanged: (v) => setState(() => _includeTransactions = v),
             )
           else ...[
-            DropdownButtonFormField<String>(
+            LedgaSelect<String>(
               value: _separator,
               decoration: const InputDecoration(
                 labelText: 'Pemisah kolom',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -164,7 +165,7 @@ class _DebtFormScreenState extends ConsumerState<DebtFormScreen> {
               },
             ),
             if (_formal) ...[
-              DropdownButtonFormField<String>(
+              LedgaSelect<String>(
                 value: _method,
                 decoration: const InputDecoration(labelText: 'Jenis bunga'),
                 items: const [
@@ -247,7 +248,7 @@ class _DebtFormScreenState extends ConsumerState<DebtFormScreen> {
                   hintText: 'Mis. talangan makan bareng'),
             ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String?>(
+            LedgaSelect<String?>(
               value: accounts.any((a) => a.id == _accountId) ? _accountId : null,
               decoration: InputDecoration(
                 labelText: 'Catat ke dompet (opsional)',

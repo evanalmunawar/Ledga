@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -267,7 +268,7 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: DropdownButtonFormField<String>(
+                      child: LedgaSelect<String>(
                         value: _selectedCurrency,
                         decoration: const InputDecoration(
                           labelText: 'Mata uang',

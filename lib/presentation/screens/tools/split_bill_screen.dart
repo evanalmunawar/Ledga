@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/currency_formatter.dart';
@@ -96,7 +97,7 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
             decoration: const InputDecoration(
                 labelText: 'Nama teman (pisahkan dengan koma)')),
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
+        LedgaSelect<String>(
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Dibayar dari'),
           items: [
@@ -106,7 +107,7 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
           onChanged: (v) => _accountId = v,
         ),
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
+        LedgaSelect<String>(
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Kategori (opsional)'),
           items: [

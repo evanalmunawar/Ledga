@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ledga_controls.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/database/app_database.dart';
@@ -43,9 +44,9 @@ class TransactionListItem extends StatelessWidget {
       if (transaction.note.isNotEmpty) transaction.note,
     ];
 
-    return InkWell(
+    return HoverSurface(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+      radius: 20,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
         child: Row(

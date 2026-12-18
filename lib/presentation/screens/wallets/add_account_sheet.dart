@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' show Value;
+import '../../widgets/ledga_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -414,7 +415,7 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: DropdownButtonFormField<String>(
+                        child: LedgaSelect<String>(
                           value: _selectedCurrency,
                           decoration: const InputDecoration(
                             labelText: 'Mata uang',
@@ -433,7 +434,7 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
                     ],
                   )
                 else
-                  DropdownButtonFormField<String>(
+                  LedgaSelect<String>(
                     value: _selectedCurrency,
                     decoration: const InputDecoration(
                       labelText: 'Mata uang',

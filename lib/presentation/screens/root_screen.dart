@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../widgets/ledga_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:quick_actions/quick_actions.dart';
 
@@ -252,13 +253,15 @@ class _Sidebar extends StatelessWidget {
           for (var i = 0; i < items.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Material(
+              child: HoverSurface(
+                radius: 24,
                 color: i == selected ? AppColors.sun : Colors.transparent,
-                borderRadius: BorderRadius.circular(24),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(24),
-                  onTap: () => onSelect(i),
-                  child: SizedBox(
+                hoverColor: i == selected
+                    ? AppColors.sun
+                    : Colors.white.withOpacity(0.09),
+                onTap: () => onSelect(i),
+                child: Builder(
+                  builder: (context) => SizedBox(
                     height: 48,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -291,13 +294,14 @@ class _Sidebar extends StatelessWidget {
               ),
             ),
           const Spacer(),
-          Material(
+          HoverSurface(
+            radius: 26,
             color: l.tangerine,
-            borderRadius: BorderRadius.circular(26),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(26),
-              onTap: onAdd,
-              child: SizedBox(
+            hoverColor: Color.alphaBlend(
+                Colors.white.withOpacity(0.18), l.tangerine),
+            onTap: onAdd,
+            child: Builder(
+              builder: (context) => SizedBox(
                 height: 52,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,

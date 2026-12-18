@@ -1,4 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
+import '../../widgets/ledga_tile.dart';
+import '../../../core/theme/ledga_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -100,14 +102,20 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              IconButton(
+              IconButton.filledTonal(
+                  style: IconButton.styleFrom(
+                      backgroundColor:
+                          Theme.of(context).colorScheme.surfaceContainer),
                   onPressed: () => shift(-1),
-                  icon: const Icon(Icons.chevron_left)),
+                  icon: const Icon(Icons.chevron_left_rounded)),
               Text(DateFormat('MMMM yyyy', 'id_ID').format(_month),
                   style: Theme.of(context).textTheme.titleMedium),
-              IconButton(
+              IconButton.filledTonal(
+                  style: IconButton.styleFrom(
+                      backgroundColor:
+                          Theme.of(context).colorScheme.surfaceContainer),
                   onPressed: () => shift(1),
-                  icon: const Icon(Icons.chevron_right)),
+                  icon: const Icon(Icons.chevron_right_rounded)),
             ],
           ),
           Text('Pengeluaran: ${CurrencyFormatter.format(total)}',
@@ -120,14 +128,15 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               'dari bulan sebelumnya',
               textAlign: TextAlign.center,
               style: TextStyle(
-                  color: total > previous ? AppColors.expense : AppColors.income),
+                  color: total > previous
+                      ? context.ledga.expense
+                      : context.ledga.income),
             ),
           const SizedBox(height: 16),
           if (slices.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(32),
-              child: Text('Belum ada pengeluaran di bulan ini.',
-                  textAlign: TextAlign.center),
+            const LedgaEmptyState(
+              markup: LedgaIcons.pie,
+              message: 'Belum ada pengeluaran di bulan ini.',
             )
           else ...[
             SizedBox(
@@ -168,7 +177,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               ),
           ],
           const SizedBox(height: 24),
-          Text('6 bulan terakhir (hijau: masuk, merah: keluar)',
+          Text('6 bulan terakhir (teal: masuk, koral: keluar)',
               style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 16),
           SizedBox(
@@ -195,8 +204,16 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               barGroups: [
                 for (var i = 0; i < 6; i++)
                   BarChartGroupData(x: i, barRods: [
-                    BarChartRodData(toY: income[i], color: AppColors.income, width: 10),
-                    BarChartRodData(toY: expense[i], color: AppColors.expense, width: 10),
+                    BarChartRodData(
+                        toY: income[i],
+                        color: context.ledga.income,
+                        width: 12,
+                        borderRadius: BorderRadius.circular(6)),
+                    BarChartRodData(
+                        toY: expense[i],
+                        color: context.ledga.expense,
+                        width: 12,
+                        borderRadius: BorderRadius.circular(6)),
                   ]),
               ],
             )),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -56,7 +57,7 @@ class BackupReminderScreen extends ConsumerWidget {
           ),
           if (config.backupEnabled) ...[
             const SizedBox(height: 8),
-            DropdownButtonFormField<int>(
+            LedgaSelect<int>(
               value: const [7, 14, 30].contains(config.backupIntervalDays)
                   ? config.backupIntervalDays
                   : 7,

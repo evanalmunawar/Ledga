@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/ledga_icons.dart';
@@ -99,7 +100,7 @@ class _QuickTemplatesState extends ConsumerState<QuickTemplates> {
               onChanged: (v) => amount = v.replaceAll(RegExp(r'[^0-9]'), ''),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
+            LedgaSelect<String>(
               value: accountId,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Dari dompet'),
@@ -110,7 +111,7 @@ class _QuickTemplatesState extends ConsumerState<QuickTemplates> {
               onChanged: (v) => accountId = v ?? accountId,
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
+            LedgaSelect<String>(
               isExpanded: true,
               decoration:
                   const InputDecoration(labelText: 'Kategori (opsional)'),
@@ -159,42 +160,40 @@ class _QuickTemplatesState extends ConsumerState<QuickTemplates> {
               _save();
               _snack('Template ${t['name']} dihapus');
             },
-            child: Material(
+            child: HoverSurface(
+              radius: 20,
               color: s.surfaceContainer,
-              borderRadius: BorderRadius.circular(20),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => _use(t),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      LedgaTile(
-                        markup: LedgaIcons.receipt,
-                        colors: TileColors.sun(context),
-                        size: 32,
-                        radius: 12,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${t['name']} · ${(t['amount'] as num).round()}',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w700, fontSize: 13),
-                      ),
-                    ],
-                  ),
+              onTap: () => _use(t),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    LedgaTile(
+                      markup: LedgaIcons.receipt,
+                      colors: TileColors.sun(context),
+                      size: 32,
+                      radius: 12,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${t['name']} · ${(t['amount'] as num).round()}',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 13),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-        Material(
-          color: Colors.transparent,
-          shape: StadiumBorder(
-            side: BorderSide(color: s.outlineVariant, width: 1.5),
+        DecoratedBox(
+          decoration: ShapeDecoration(
+            shape: StadiumBorder(
+              side: BorderSide(color: s.outlineVariant, width: 1.5),
+            ),
           ),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
+          child: HoverSurface(
+            radius: 24,
             onTap: _add,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),

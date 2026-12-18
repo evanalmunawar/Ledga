@@ -47,20 +47,30 @@ class NetWorthScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(16),
+              color: context.ledga.hero,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(32),
+                topRight: Radius.circular(32),
+                bottomRight: Radius.circular(32),
+                bottomLeft: Radius.circular(12),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('Kekayaan bersih',
-                    style: TextStyle(color: AppColors.primary, fontSize: 12)),
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600)),
                 Text(
                   CurrencyFormatter.format(nw.net),
                   style: const TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
+                    fontFamily: 'BricolageGrotesque',
+                    color: Colors.white,
+                    fontSize: 36,
+                    letterSpacing: -1,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
                 if (change != null)
@@ -69,7 +79,11 @@ class NetWorthScreen extends ConsumerWidget {
                     'sejak ${DateFormat('d MMM yyyy', 'id_ID').format(points.first.day)}',
                     style: TextStyle(
                       fontSize: 12,
-                      color: change >= 0 ? AppColors.income : AppColors.expense,
+                      fontWeight: FontWeight.w700,
+                      // Di atas latar teal, pakai warna terang yang terbaca.
+                      color: change >= 0
+                          ? const Color(0xFFBFF5EC)
+                          : const Color(0xFFFFC9BD),
                     ),
                   ),
               ],
@@ -78,9 +92,10 @@ class NetWorthScreen extends ConsumerWidget {
           if (needsRate) ...[
             const SizedBox(height: 12),
             Card(
-              color: AppColors.expense.withOpacity(0.1),
-              child: const ListTile(
-                leading: Icon(Icons.warning_amber_rounded, color: AppColors.expense),
+              color: context.ledga.expenseSoft,
+              child: ListTile(
+                leading: Icon(Icons.warning_amber_rounded,
+                    color: context.ledga.expense),
                 title: Text('Kurs USD belum diatur'),
                 subtitle: Text('Saldo atau aset USD belum ikut terhitung dengan benar.'),
               ),
@@ -92,12 +107,13 @@ class NetWorthScreen extends ConsumerWidget {
           row('Investasi', nw.investments),
           row('Piutang (belum dikembalikan)', nw.receivables),
           const Divider(),
-          row('Total aset', nw.assets, bold: true, color: AppColors.income),
+          row('Total aset', nw.assets, bold: true, color: context.ledga.income),
           const SizedBox(height: 16),
           Text('Kewajiban', style: Theme.of(context).textTheme.titleSmall),
           row('Utang (sisa)', nw.debts),
           const Divider(),
-          row('Total kewajiban', nw.debts, bold: true, color: AppColors.expense),
+          row('Total kewajiban', nw.debts,
+              bold: true, color: context.ledga.expense),
           const SizedBox(height: 24),
           Text('Tren', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 12),
@@ -168,13 +184,14 @@ class _TrendChart extends StatelessWidget {
       lineBarsData: [
         LineChartBarData(
           spots: spots,
-          color: AppColors.primary,
+          color: Theme.of(context).colorScheme.primary,
           barWidth: 3,
-          isCurved: false,
+          isCurved: true,
+          curveSmoothness: 0.2,
           dotData: FlDotData(show: points.length <= 12),
           belowBarData: BarAreaData(
             show: true,
-            color: AppColors.primary.withOpacity(0.08),
+            color: Theme.of(context).colorScheme.primary.withOpacity(0.10),
           ),
         ),
       ],

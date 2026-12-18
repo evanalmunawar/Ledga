@@ -5,6 +5,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/ledga_icons.dart';
+import 'ledga_controls.dart';
 
 /// True di Windows, Linux, dan macOS.
 bool get isDesktopPlatform =>
@@ -140,18 +141,17 @@ class _WinButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: tooltip,
-      child: Material(
+      child: HoverSurface(
+        radius: 14,
         color: background ?? Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          mouseCursor: SystemMouseCursors.click,
-          onTap: () => onTap(),
-          child: SizedBox(
-            width: 38,
-            height: 32,
-            child: Center(child: LedgaIcon(icon, size: 16, color: color)),
-          ),
+        hoverColor: background == null
+            ? null
+            : Color.alphaBlend(color.withOpacity(0.22), background!),
+        onTap: () => onTap(),
+        child: SizedBox(
+          width: 38,
+          height: 32,
+          child: Center(child: LedgaIcon(icon, size: 16, color: color)),
         ),
       ),
     );

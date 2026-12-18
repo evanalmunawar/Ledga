@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -123,7 +124,7 @@ class _TaxReminderFormScreenState extends ConsumerState<TaxReminderFormScreen> {
               trailing: const Icon(Icons.calendar_today_outlined),
               onTap: _pickDate,
             ),
-            DropdownButtonFormField<int>(
+            LedgaSelect<int>(
               value: _beforeOptions.containsKey(_daysBefore) ? _daysBefore : 0,
               decoration: const InputDecoration(labelText: 'Ingatkan lebih awal'),
               items: [

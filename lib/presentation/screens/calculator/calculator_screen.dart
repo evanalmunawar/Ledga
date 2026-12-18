@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import '../../widgets/ledga_controls.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -18,7 +19,9 @@ class CalculatorScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Kalkulator'),
-          bottom: const TabBar(tabs: [
+          bottom: const TabBar(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              tabs: [
             Tab(text: 'Investasi'),
             Tab(text: 'Bunga'),
             Tab(text: 'Pajak'),
@@ -90,8 +93,8 @@ Widget _resultCard(BuildContext context, List<Widget> children) {
     margin: const EdgeInsets.only(top: 4),
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: AppColors.primary.withOpacity(0.08),
-      borderRadius: BorderRadius.circular(12),
+      color: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.6),
+      borderRadius: BorderRadius.circular(28),
     ),
     child: Column(children: children),
   );
@@ -515,7 +518,7 @@ class _TaxTabState extends State<_TaxTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        DropdownButtonFormField<String>(
+        LedgaSelect<String>(
           value: _type,
           decoration: const InputDecoration(
               labelText: 'Jenis penghasilan', border: OutlineInputBorder()),

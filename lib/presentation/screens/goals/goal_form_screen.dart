@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -125,7 +126,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
                     ),
               onTap: _pickDeadline,
             ),
-            DropdownButtonFormField<String?>(
+            LedgaSelect<String?>(
               value: linkable.any((a) => a.id == _accountId) ? _accountId : null,
               decoration: const InputDecoration(
                 labelText: 'Tautkan ke dompet / Kantong (opsional)',

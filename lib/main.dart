@@ -54,8 +54,15 @@ class LedgaApp extends ConsumerWidget {
       // Kunci aplikasi menutupi seluruh Navigator (termasuk dialog/sheet).
       // WindowChrome di paling luar supaya tombol jendela tetap bisa dipakai
       // saat aplikasi terkunci.
-      builder: (context, child) => WindowChrome(
-        child: AppLockGate(child: child ?? const SizedBox.shrink()),
+      // Mengetuk area kosong di mana saja melepas fokus (menutup keyboard dan
+      // kursor isian). Widget yang bisa diketuk tetap menang di arena gestur,
+      // jadi tombol dan kolom isian tidak terganggu.
+      builder: (context, child) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: WindowChrome(
+          child: AppLockGate(child: child ?? const SizedBox.shrink()),
+        ),
       ),
       home: const _AppInitializer(child: RootScreen()),
     );

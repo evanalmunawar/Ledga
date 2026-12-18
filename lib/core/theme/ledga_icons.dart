@@ -86,6 +86,7 @@ class LedgaIcons {
       '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01"/>';
   static const chevronRight = '<path d="M9 6l6 6-6 6"/>';
   static const user = '<path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20a8 8 0 0 1 16 0"/>';
+  static const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
   static const minimize = '<path d="M6 12h12"/>';
   static const maximize = '<rect x="6" y="6" width="12" height="12" rx="3"/>';
   static const close = '<path d="M7 7l10 10M17 7L7 17"/>';

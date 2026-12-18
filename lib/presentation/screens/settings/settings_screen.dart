@@ -11,6 +11,7 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../data/repositories/exchange_rate_repository.dart';
 import '../../providers/exchange_rate_provider.dart';
 import '../../providers/theme_provider.dart';
+import '../../widgets/ledga_controls.dart';
 import '../../widgets/ledga_tile.dart';
 import '../backup/backup_screen.dart';
 import '../exchange_rate/exchange_rate_screen.dart';
@@ -80,9 +81,8 @@ class SettingsScreen extends ConsumerWidget {
                   icon: LedgaIcons.globe,
                   title: tr('Bahasa', 'Language'),
                   tone: 1,
-                  trailing: DropdownButton<String>(
+                  trailing: LedgaSelect<String>(
                     value: L10n.choice,
-                    underline: const SizedBox.shrink(),
                     items: [
                       DropdownMenuItem(
                           value: 'auto', child: Text(tr('Otomatis', 'Automatic'))),
@@ -267,7 +267,7 @@ class _Group extends StatelessWidget {
       if (i > 0) {
         rows.add(Divider(
           height: 1,
-          indent: 70,
+          indent: 76,
           endIndent: 16,
           color: s.outlineVariant,
         ));
@@ -329,9 +329,12 @@ class _SettingsRow extends StatelessWidget {
         : tone == 2
             ? TileColors.lilac(context)
             : TileColors.primary(context);
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      child: HoverSurface(
+        radius: 22,
+        onTap: onTap,
+        child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
@@ -364,6 +367,6 @@ class _SettingsRow extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }

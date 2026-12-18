@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -272,7 +273,7 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
                 decoration: const InputDecoration(labelText: 'Catatan (opsional)'),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String?>(
+              LedgaSelect<String?>(
                 value: accounts.any((a) => a.id == _accountId) ? _accountId : null,
                 decoration: InputDecoration(
                   labelText: 'Catat ke dompet (opsional)',

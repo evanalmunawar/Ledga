@@ -266,6 +266,14 @@ class AppTheme {
     );
   }
 
+  static UnderlineInputBorder _fieldBorder({Color? color, double width = 0}) =>
+      UnderlineInputBorder(
+        borderRadius: BorderRadius.circular(20),
+        borderSide: color == null
+            ? BorderSide.none
+            : BorderSide(color: color, width: width),
+      );
+
   static ThemeData _build(ColorScheme s, LedgaColors ext) {
     final base = ThemeData(
       useMaterial3: true,
@@ -276,6 +284,12 @@ class AppTheme {
     final stadium = const StadiumBorder();
 
     return base.copyWith(
+      // Sorotan dan percikan yang lembut dan bernuansa teal, bukan abu-abu kaku.
+      splashFactory: InkRipple.splashFactory,
+      hoverColor: s.primary.withOpacity(0.07),
+      highlightColor: s.primary.withOpacity(0.08),
+      splashColor: s.primary.withOpacity(0.12),
+      focusColor: s.primary.withOpacity(0.10),
       scaffoldBackgroundColor: s.surface,
       canvasColor: s.surface,
       textTheme: text,
@@ -334,31 +348,28 @@ class AppTheme {
         highlightElevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       ),
+      // Kolom isian "terisi" dengan label melayang DI DALAM kotak (bukan di
+      // garis tepi), supaya label tidak menimpa isi. UnderlineInputBorder
+      // dipakai hanya demi posisi label; garisnya dimatikan dan sudutnya
+      // dibulatkan.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: s.surfaceContainerHighest,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: BorderSide(color: s.primary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: BorderSide(color: s.error, width: 1.5),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: BorderSide(color: s.error, width: 2),
-        ),
+        hoverColor: Color.alphaBlend(
+            s.primary.withOpacity(0.06), s.surfaceContainerHighest),
+        focusColor: Color.alphaBlend(
+            s.primary.withOpacity(0.10), s.surfaceContainerHighest),
+        contentPadding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+        labelStyle: TextStyle(color: s.onSurfaceVariant),
+        floatingLabelStyle:
+            TextStyle(color: s.primary, fontWeight: FontWeight.w700),
+        helperStyle: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
+        border: _fieldBorder(),
+        enabledBorder: _fieldBorder(),
+        disabledBorder: _fieldBorder(),
+        focusedBorder: _fieldBorder(),
+        errorBorder: _fieldBorder(color: s.error, width: 2),
+        focusedErrorBorder: _fieldBorder(color: s.error, width: 2),
       ),
       chipTheme: ChipThemeData(
         shape: const StadiumBorder(),
@@ -401,6 +412,23 @@ class AppTheme {
           side: BorderSide(color: s.outlineVariant),
           shape: const StadiumBorder(),
         ),
+      ),
+      tabBarTheme: TabBarThemeData(
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicator: BoxDecoration(
+          color: s.primaryContainer,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        dividerColor: Colors.transparent,
+        labelColor: s.onPrimaryContainer,
+        unselectedLabelColor: s.onSurfaceVariant,
+        labelStyle: text.labelLarge,
+        unselectedLabelStyle: text.labelLarge,
+        splashBorderRadius: BorderRadius.circular(22),
+      ),
+      listTileTheme: ListTileThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       ),
       dividerTheme: DividerThemeData(
         color: s.outlineVariant,
