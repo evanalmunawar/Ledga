@@ -83,16 +83,19 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
         TextField(
             controller: _title,
             decoration: const InputDecoration(labelText: 'Keterangan')),
+        const SizedBox(height: 12),
         TextField(
             controller: _total,
             keyboardType: TextInputType.number,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(labelText: 'Total tagihan')),
+        const SizedBox(height: 12),
         TextField(
             controller: _friends,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
                 labelText: 'Nama teman (pisahkan dengan koma)')),
+        const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Dibayar dari'),
@@ -102,6 +105,7 @@ class _SplitBillScreenState extends ConsumerState<SplitBillScreen> {
           ],
           onChanged: (v) => _accountId = v,
         ),
+        const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Kategori (opsional)'),

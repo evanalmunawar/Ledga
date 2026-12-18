@@ -173,6 +173,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
                 return n == null || n <= 0 ? 'Masukkan jumlah yang valid' : null;
               },
             ),
+            const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               value: accounts.any((a) => a.id == _accountId) ? _accountId : null,
               decoration: const InputDecoration(labelText: 'Akun'),
@@ -183,6 +184,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               onChanged: (v) => _accountId = v,
               validator: (v) => v == null ? 'Pilih akun' : null,
             ),
+            const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               key: ValueKey(_type),
               value: categories.any((c) => c.id == _categoryId) ? _categoryId : null,
@@ -193,6 +195,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               ],
               onChanged: (v) => _categoryId = v,
             ),
+            const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               value: _frequency,
               decoration: const InputDecoration(labelText: 'Frekuensi'),
@@ -202,6 +205,7 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               ],
               onChanged: (v) => _frequency = v!,
             ),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _note,
               decoration: const InputDecoration(labelText: 'Nama / catatan'),

@@ -98,6 +98,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
               ),
               validator: (v) => (v ?? '').trim().isEmpty ? 'Wajib diisi' : null,
             ),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _target,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -141,6 +142,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
               ],
               onChanged: (v) => setState(() => _accountId = v),
             ),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _note,
               decoration: const InputDecoration(labelText: 'Catatan (opsional)'),

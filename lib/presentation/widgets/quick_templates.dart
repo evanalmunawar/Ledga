@@ -92,11 +92,13 @@ class _QuickTemplatesState extends ConsumerState<QuickTemplates> {
               decoration: const InputDecoration(labelText: 'Nama'),
               onChanged: (v) => name = v.trim(),
             ),
+            const SizedBox(height: 12),
             TextField(
               decoration: const InputDecoration(labelText: 'Nominal'),
               keyboardType: TextInputType.number,
               onChanged: (v) => amount = v.replaceAll(RegExp(r'[^0-9]'), ''),
             ),
+            const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               value: accountId,
               isExpanded: true,
@@ -107,6 +109,7 @@ class _QuickTemplatesState extends ConsumerState<QuickTemplates> {
               ],
               onChanged: (v) => accountId = v ?? accountId,
             ),
+            const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               isExpanded: true,
               decoration:

@@ -133,13 +133,19 @@ class _WinButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
+    // Catatan: sengaja tanpa Tooltip. Strip ini berada di luar Navigator
+    // (lewat MaterialApp.builder), jadi tidak punya Overlay; Tooltip akan
+    // melempar error saat kursor menyentuhnya dan seluruh strip berubah
+    // menjadi kotak abu-abu.
+    return Semantics(
+      button: true,
+      label: tooltip,
       child: Material(
         color: background ?? Colors.transparent,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
+          mouseCursor: SystemMouseCursors.click,
           onTap: () => onTap(),
           child: SizedBox(
             width: 38,

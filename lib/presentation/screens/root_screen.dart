@@ -111,31 +111,39 @@ class _PillNav extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-        child: Container(
-          height: 68,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(
-            color: l.nav,
-            borderRadius: BorderRadius.circular(34),
-          ),
-          child: Row(
-            children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(
-                  flex: i == selected ? 3 : 1,
-                  child: Semantics(
-                    button: true,
-                    selected: i == selected,
-                    label: items[i].label,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onSelect(i),
-                      child: Center(
+        // Lebar pil mengikuti isinya (bukan memenuhi layar) supaya ikon
+        // tidak terpisah jauh; FittedBox menjaga agar tetap muat di layar sempit.
+        child: Align(
+          heightFactor: 1,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Container(
+              height: 64,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: l.nav,
+                borderRadius: BorderRadius.circular(32),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Semantics(
+                      button: true,
+                      selected: i == selected,
+                      label: items[i].label,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => onSelect(i),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 220),
                           curve: Curves.easeOutCubic,
                           height: 48,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          constraints: const BoxConstraints(minWidth: 48),
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: i == selected ? 16 : 0,
+                          ),
                           decoration: BoxDecoration(
                             color: i == selected
                                 ? AppColors.sun
@@ -144,6 +152,7 @@ class _PillNav extends StatelessWidget {
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               LedgaIcon(
                                 items[i].icon,
@@ -152,18 +161,15 @@ class _PillNav extends StatelessWidget {
                                     : l.navMuted,
                               ),
                               if (i == selected) ...[
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    items[i].label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontFamily: 'PlusJakartaSans',
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                      color: AppColors.ink,
-                                    ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  items[i].label,
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontFamily: 'PlusJakartaSans',
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                    color: AppColors.ink,
                                   ),
                                 ),
                               ],
@@ -172,9 +178,9 @@ class _PillNav extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ),
-                ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

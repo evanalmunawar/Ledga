@@ -149,6 +149,7 @@ class _DebtFormScreenState extends ConsumerState<DebtFormScreen> {
               validator: (v) =>
                   (v ?? '').trim().isEmpty ? 'Wajib diisi' : null,
             ),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _amount,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -175,6 +176,7 @@ class _DebtFormScreenState extends ConsumerState<DebtFormScreen> {
                 ],
                 onChanged: (v) => setState(() => _method = v!),
               ),
+              const SizedBox(height: 12),
               if (_method != 'none')
                 TextFormField(
                   controller: _rate,
@@ -188,6 +190,7 @@ class _DebtFormScreenState extends ConsumerState<DebtFormScreen> {
                     return n == null || n < 0 ? 'Masukkan bunga yang valid' : null;
                   },
                 ),
+                const SizedBox(height: 12),
               TextFormField(
                 controller: _tenor,
                 keyboardType: TextInputType.number,

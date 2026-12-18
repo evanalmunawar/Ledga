@@ -271,6 +271,7 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
                 controller: _note,
                 decoration: const InputDecoration(labelText: 'Catatan (opsional)'),
               ),
+              const SizedBox(height: 12),
               DropdownButtonFormField<String?>(
                 value: accounts.any((a) => a.id == _accountId) ? _accountId : null,
                 decoration: InputDecoration(

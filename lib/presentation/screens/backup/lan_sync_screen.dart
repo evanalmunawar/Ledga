@@ -140,6 +140,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
             controller: _host,
             decoration:
                 const InputDecoration(labelText: 'Alamat IP penerima')),
+        const SizedBox(height: 12),
         TextField(
             controller: _code,
             decoration: const InputDecoration(labelText: 'Kode')),

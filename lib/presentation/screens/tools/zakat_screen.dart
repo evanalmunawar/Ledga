@@ -38,6 +38,7 @@ class _ZakatScreenState extends ConsumerState<ZakatScreen> {
           onChanged: (v) => setState(
               () => _manualWealth = v.trim().isEmpty ? null : _parse(v)),
         ),
+        const SizedBox(height: 12),
         TextField(
           keyboardType: TextInputType.number,
           decoration: const InputDecoration(labelText: 'Harga emas per gram'),
