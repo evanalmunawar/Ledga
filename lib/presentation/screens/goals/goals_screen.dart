@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_tile.dart';
+import '../../../core/theme/ledga_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -43,11 +45,13 @@ class GoalsScreen extends ConsumerWidget {
           if (perMonth != null) 'Perlu ±${CurrencyFormatter.format(perMonth)}/bulan',
         ],
       ];
-      final color = p.reached ? AppColors.income : AppColors.primary;
+      final color = p.reached
+          ? context.ledga.income
+          : Theme.of(context).colorScheme.primary;
       return Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(28),
           onTap: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => GoalDetailScreen(goalId: g.id),
           )),
@@ -58,8 +62,12 @@ class GoalsScreen extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Icon(p.reached ? Icons.check_circle : Icons.flag_outlined,
-                        color: color),
+                    LedgaTile(
+                      markup: LedgaIcons.flag,
+                      colors: TileColors(color, color.withOpacity(0.15)),
+                      size: 40,
+                      radius: 14,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(g.name,
@@ -72,9 +80,9 @@ class GoalsScreen extends ConsumerWidget {
                 const SizedBox(height: 10),
                 LinearProgressIndicator(
                   value: p.ratio,
-                  minHeight: 8,
+                  minHeight: 10,
                   color: color,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(5),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -85,7 +93,7 @@ class GoalsScreen extends ConsumerWidget {
                 Text(
                   lines.join('\n'),
                   style: TextStyle(
-                      fontSize: 12, color: overdue ? AppColors.expense : null),
+                      fontSize: 12, color: overdue ? context.ledga.expense : null),
                 ),
               ],
             ),
@@ -97,15 +105,10 @@ class GoalsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Target Tabungan')),
       body: goals.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Text(
-                  'Belum ada target. Tekan + untuk membuat, '
+          ? const LedgaEmptyState(
+              markup: LedgaIcons.flag,
+              message: 'Belum ada target. Tekan + untuk membuat, '
                   'mis. dana darurat atau liburan.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
             )
           : ListView(
               padding: const EdgeInsets.only(top: 8, bottom: 88),

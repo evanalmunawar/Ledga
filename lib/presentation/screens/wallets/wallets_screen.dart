@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ledga_icons.dart';
 import '../../../core/utils/account_type_helper.dart';
 import '../../../core/utils/currency_formatter.dart';

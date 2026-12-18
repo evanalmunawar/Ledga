@@ -21,8 +21,8 @@ class HoldingSummaryCard extends StatelessWidget {
     final gainColor = gain == null
         ? null
         : gain >= 0
-            ? AppColors.income
-            : AppColors.expense;
+            ? context.ledga.income
+            : context.ledga.expense;
 
     // Saham Indonesia ditampilkan dalam satuan Lot (1 lot = 100 lembar),
     // walau disimpan sebagai lembar di database.
@@ -42,12 +42,17 @@ class HoldingSummaryCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    backgroundColor: AppColors.primary.withOpacity(0.15),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                     child: Icon(
                       AssetTypeHelper.iconFor(summary.assetType),
-                      color: AppColors.primary,
-                      size: 20,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      size: 22,
                     ),
                   ),
                   const SizedBox(width: 12),

@@ -29,6 +29,11 @@ class TileColors {
     return TileColors(l.onSunSoft, l.sunSoft);
   }
 
+  factory TileColors.lilac(BuildContext context) {
+    final l = context.ledga;
+    return TileColors(l.lilac, l.lilacSoft);
+  }
+
   factory TileColors.primary(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     return TileColors(s.onPrimaryContainer, s.primaryContainer);

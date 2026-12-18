@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_tile.dart';
+import '../../../core/theme/ledga_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../providers/investment_providers.dart';
 import '../../providers/repository_providers.dart';
@@ -143,9 +144,9 @@ class _InvestmentAccountCard extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    backgroundColor: AppColors.primary.withOpacity(0.15),
-                    child: const Icon(Icons.trending_up_rounded, color: AppColors.primary),
+                  LedgaTile(
+                    markup: LedgaIcons.trend,
+                    colors: TileColors.primary(context),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -154,7 +155,7 @@ class _InvestmentAccountCard extends ConsumerWidget {
                       children: [
                         Text(
                           account.name,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         if (account.providerName.isNotEmpty)
                           Text(

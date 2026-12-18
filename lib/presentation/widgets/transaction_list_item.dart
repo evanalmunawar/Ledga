@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/database/app_database.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/ledga_icons.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/icon_mapper.dart';

@@ -61,6 +61,31 @@ class LedgaIcons {
   static const copy = '<path d="M9 9h10v10H9zM5 15V5h10"/>';
   static const chevronDown = '<path d="M6 9l6 6 6-6"/>';
   static const chevronUp = '<path d="M6 15l6-6 6 6"/>';
+  static const globe =
+      '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z"/>';
+  static const wifi =
+      '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/>';
+  static const cloud =
+      '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 10a4 4 0 0 1-.5 8zM12 17v-6M9.5 13.5L12 11l2.5 2.5"/>';
+  static const heart =
+      '<path d="M12 20s-8-4.7-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.3 12 20 12 20z"/>';
+  static const calculator =
+      '<path d="M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>';
+  static const flag = '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>';
+  static const repeat =
+      '<path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/>';
+  static const dollar =
+      '<path d="M12 3v18M16 7.5C15.5 6 14 5 12 5c-2.5 0-4 1.2-4 3s1.5 2.7 4 3 4 1.2 4 3-1.5 3-4 3c-2 0-3.5-1-4-2.5"/>';
+  static const lock =
+      '<path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 15v2"/>';
+  static const calendarCheck =
+      '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>';
+  static const doc = '<path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/>';
+  static const download = '<path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>';
+  static const info =
+      '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01"/>';
+  static const chevronRight = '<path d="M9 6l6 6-6 6"/>';
+  static const user = '<path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20a8 8 0 0 1 16 0"/>';
   static const minimize = '<path d="M6 12h12"/>';
   static const maximize = '<rect x="6" y="6" width="12" height="12" rx="3"/>';
   static const close = '<path d="M7 7l10 10M17 7L7 17"/>';

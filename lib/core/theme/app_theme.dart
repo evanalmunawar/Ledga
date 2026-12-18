@@ -12,8 +12,8 @@ class AppColors {
   static const Color primary = Color(0xFF0A7F78);
   static const Color primaryLight = Color(0xFF4FE0CF);
 
-  static const Color income = Color(0xFF0B8A80);
-  static const Color expense = Color(0xFFD9482F);
+  static const Color income = Color(0xFF0F9488);
+  static const Color expense = Color(0xFFE5573C);
 
   static const Color lightBackground = Color(0xFFF2F5F1);
   static const Color lightSurface = Color(0xFFFFFFFF);
@@ -385,6 +385,22 @@ class AppTheme {
         contentTextStyle:
             text.bodyMedium?.copyWith(color: s.onInverseSurface),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        linearTrackColor: s.surfaceContainerHighest,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: s.surfaceContainerHigh,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          selectedBackgroundColor: s.primaryContainer,
+          selectedForegroundColor: s.onPrimaryContainer,
+          side: BorderSide(color: s.outlineVariant),
+          shape: const StadiumBorder(),
+        ),
       ),
       dividerTheme: DividerThemeData(
         color: s.outlineVariant,

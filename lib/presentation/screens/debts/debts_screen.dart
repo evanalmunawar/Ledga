@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_tile.dart';
+import '../../../core/theme/ledga_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -86,7 +88,7 @@ class _DebtList extends ConsumerWidget {
       );
     }
 
-    final color = mine ? AppColors.expense : AppColors.income;
+    final color = mine ? context.ledga.expense : context.ledga.income;
     final today = DateUtils.dateOnly(DateTime.now());
 
     Widget card(Debt d) {
@@ -105,7 +107,7 @@ class _DebtList extends ConsumerWidget {
       return Card(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(28),
           onTap: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => DebtDetailScreen(debtId: d.id),
           )),
@@ -116,9 +118,14 @@ class _DebtList extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Icon(d.kind == 'formal'
-                        ? Icons.account_balance_outlined
-                        : Icons.person_outline),
+                    LedgaTile(
+                      markup: d.kind == 'formal'
+                          ? LedgaIcons.bank
+                          : LedgaIcons.user,
+                      colors: TileColors(color, color.withOpacity(0.15)),
+                      size: 40,
+                      radius: 14,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(d.name,
@@ -137,9 +144,9 @@ class _DebtList extends ConsumerWidget {
                 const SizedBox(height: 10),
                 LinearProgressIndicator(
                   value: s.progress,
-                  minHeight: 6,
+                  minHeight: 10,
                   color: color,
-                  borderRadius: BorderRadius.circular(3),
+                  borderRadius: BorderRadius.circular(5),
                 ),
                 if (subtitle.isNotEmpty) ...[
                   const SizedBox(height: 8),
@@ -147,7 +154,7 @@ class _DebtList extends ConsumerWidget {
                     subtitle.join('\n'),
                     style: TextStyle(
                         fontSize: 12,
-                        color: overdue ? AppColors.expense : null),
+                        color: overdue ? context.ledga.expense : null),
                   ),
                 ],
               ],

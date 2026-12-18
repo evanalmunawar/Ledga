@@ -38,12 +38,13 @@ class InvestmentAccountDetailScreen extends ConsumerWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [AppColors.primaryLight, AppColors.primary],
+                  color: context.ledga.hero,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(32),
+                    topRight: Radius.circular(32),
+                    bottomRight: Radius.circular(32),
+                    bottomLeft: Radius.circular(12),
                   ),
-                  borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,7 +55,7 @@ class InvestmentAccountDetailScreen extends ConsumerWidget {
                       CurrencyFormatter.format(cashBalance),
                       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                             color: Colors.white,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w800,
                           ),
                     ),
                     const SizedBox(height: 16),

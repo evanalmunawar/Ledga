@@ -78,8 +78,15 @@ class _LockScreenState extends ConsumerState<LockScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.lock_outline, size: 44, color: scheme.primary),
-                const SizedBox(height: 12),
+                Transform.rotate(
+                  angle: -0.07,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(28),
+                    child: Image.asset('assets/icon/logo_mark.png',
+                        width: 84, height: 84),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 Text('Ledga terkunci',
                     style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 4),

@@ -23,15 +23,16 @@ class BudgetProgressTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final limit = this.limit;
     final ratio = (limit == null || limit <= 0) ? 0.0 : spent / limit;
+    final l = context.ledga;
     final color = ratio >= 1
-        ? AppColors.expense
+        ? l.expense
         : ratio >= 0.8
-            ? Colors.orange
-            : AppColors.primary;
+            ? l.tangerine
+            : Theme.of(context).colorScheme.primary;
 
     return ListTile(
       onTap: onTap,
-      title: Text(name),
+      title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: limit == null
           ? Text('Terpakai ${CurrencyFormatter.format(spent)} • belum ada anggaran')
           : Column(
@@ -41,8 +42,8 @@ class BudgetProgressTile extends StatelessWidget {
                 LinearProgressIndicator(
                   value: ratio.clamp(0.0, 1.0).toDouble(),
                   color: color,
-                  minHeight: 6,
-                  borderRadius: BorderRadius.circular(3),
+                  minHeight: 10,
+                  borderRadius: BorderRadius.circular(5),
                 ),
                 const SizedBox(height: 6),
                 Text(

@@ -68,7 +68,23 @@ class _PinPadState extends State<PinPad> {
   }
 
   Widget _digitKey(String d) => _key(
-        Text(d, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w500)),
+        Container(
+          width: 68,
+          height: 52,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            d,
+            style: const TextStyle(
+              fontFamily: 'BricolageGrotesque',
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
         _blocked ? null : () => _digit(d),
       );
 
@@ -86,8 +102,8 @@ class _PinPadState extends State<PinPad> {
             for (var i = 0; i < widget.length; i++)
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: 8),
-                width: 16,
-                height: 16,
+                width: 14,
+                height: 14,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: i < _pin.length ? scheme.primary : Colors.transparent,
