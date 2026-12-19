@@ -110,3 +110,29 @@ DebtSummary summaryForDebt(Debt d, double paid) => DebtSummary.compute(
       tenor: d.tenorMonths,
       paid: paid,
     );
+
+/// Ringkasan anggaran bulan berjalan: total terpakai dibanding total batas,
+/// hanya untuk kategori yang diberi anggaran.
+class BudgetOverview {
+  final double spent;
+  final double limit;
+
+  const BudgetOverview(this.spent, this.limit);
+
+  bool get hasBudget => limit > 0;
+  double get ratio => limit <= 0 ? 0 : spent / limit;
+}
+
+final budgetOverviewProvider = Provider<BudgetOverview>((ref) {
+  final budgets = ref.watch(budgetsStreamProvider).value ?? [];
+  final now = DateTime.now();
+  final spent =
+      ref.watch(expenseByCategoryProvider(DateTime(now.year, now.month)));
+  var limit = 0.0;
+  var used = 0.0;
+  for (final b in budgets) {
+    limit += b.amount;
+    used += spent[b.categoryId] ?? 0;
+  }
+  return BudgetOverview(used, limit);
+});

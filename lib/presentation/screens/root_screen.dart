@@ -6,7 +6,15 @@ import 'package:quick_actions/quick_actions.dart';
 
 import 'home/home_screen.dart';
 import 'investments/investments_screen.dart';
+import 'budgets/budgets_screen.dart';
+import 'calculator/calculator_screen.dart';
+import 'debts/debts_screen.dart';
+import 'goals/goals_screen.dart';
+import 'more/more_screen.dart';
+import 'recurring/recurring_screen.dart';
 import 'settings/settings_screen.dart';
+import 'tools/split_bill_screen.dart';
+import 'tools/zakat_screen.dart';
 import 'transactions/add_transaction_sheet.dart';
 import 'transactions/transactions_screen.dart';
 import 'wallets/wallets_screen.dart';
@@ -49,7 +57,7 @@ class _RootScreenState extends State<RootScreen> {
     TransactionsScreen(),
     WalletsScreen(),
     InvestmentsScreen(),
-    SettingsScreen(),
+    MoreScreen(),
   ];
 
   @override
@@ -61,7 +69,7 @@ class _RootScreenState extends State<RootScreen> {
       _NavItem(LedgaIcons.swap, tr('Transaksi', 'Transactions')),
       _NavItem(LedgaIcons.wallet, tr('Dompet', 'Wallets')),
       _NavItem(LedgaIcons.trend, tr('Investasi', 'Investments')),
-      _NavItem(LedgaIcons.settings, tr('Pengaturan', 'Settings')),
+      _NavItem(LedgaIcons.category, tr('Lainnya', 'More')),
     ];
     void select(int i) => setState(() => _currentIndex = i);
 
@@ -70,10 +78,13 @@ class _RootScreenState extends State<RootScreen> {
       body: wide
           ? Row(children: [
               _Sidebar(
-                items: items,
+                // Di desktop, "Lainnya" tidak perlu: isinya sudah ada di sidebar.
+                items: items.take(4).toList(),
                 selected: _currentIndex,
                 onSelect: select,
                 onAdd: () => showAddTransactionSheet(context),
+                onOpen: (screen) => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => screen)),
               ),
               Expanded(child: content),
             ])
@@ -240,19 +251,22 @@ class _PillNav extends StatelessWidget {
   }
 }
 
-/// Sidebar desktop: panel melayang berwarna tinta dengan logo, menu, dan
-/// tombol Catat.
+/// Sidebar desktop: panel melayang berwarna tinta dengan logo, menu utama,
+/// bagian Rencana dan Alat (langsung membuka layarnya), lalu Pengaturan dan
+/// tombol Catat di bawah.
 class _Sidebar extends StatelessWidget {
   final List<_NavItem> items;
   final int selected;
   final ValueChanged<int> onSelect;
   final VoidCallback onAdd;
+  final ValueChanged<Widget> onOpen;
 
   const _Sidebar({
     required this.items,
     required this.selected,
     required this.onSelect,
     required this.onAdd,
+    required this.onOpen,
   });
 
   @override
@@ -260,9 +274,8 @@ class _Sidebar extends StatelessWidget {
     final l = context.ledga;
     return Container(
       width: 220,
-      // Di desktop, strip jendela (WindowChrome) sudah memberi jarak di atas.
       margin: EdgeInsets.fromLTRB(16, isDesktopPlatform ? 0 : 16, 8, 16),
-      padding: const EdgeInsets.fromLTRB(14, 22, 14, 18),
+      padding: const EdgeInsets.fromLTRB(12, 20, 12, 16),
       decoration: BoxDecoration(
         color: l.nav,
         borderRadius: const BorderRadius.only(
@@ -276,15 +289,15 @@ class _Sidebar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(6, 0, 6, 22),
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 12),
             child: Row(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(13),
                   child: Image.asset(
                     'assets/icon/logo_mark.png',
-                    width: 44,
-                    height: 44,
+                    width: 40,
+                    height: 40,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -293,7 +306,7 @@ class _Sidebar extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'BricolageGrotesque',
                     fontWeight: FontWeight.w800,
-                    fontSize: 24,
+                    fontSize: 22,
                     letterSpacing: -0.5,
                     color: Colors.white,
                   ),
@@ -301,79 +314,172 @@ class _Sidebar extends StatelessWidget {
               ],
             ),
           ),
-          for (var i = 0; i < items.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: HoverSurface(
-                radius: 24,
-                color: i == selected ? AppColors.sun : Colors.transparent,
-                hoverColor: i == selected
-                    ? AppColors.sun
-                    : Colors.white.withOpacity(0.09),
-                onTap: () => onSelect(i),
-                child: Builder(
-                  builder: (context) => SizedBox(
-                    height: 48,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          LedgaIcon(
-                            items[i].icon,
-                            color: i == selected ? AppColors.ink : l.navMuted,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              items[i].label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: 'PlusJakartaSans',
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
-                                color:
-                                    i == selected ? AppColors.ink : l.navMuted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+          // Bagian tengah bisa digulir supaya tidak meluap di jendela pendek.
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  _SideItem(
+                    icon: items[i].icon,
+                    label: items[i].label,
+                    selected: i == selected,
+                    onTap: () => onSelect(i),
+                  ),
+                _SideLabel(tr('Rencana', 'Plans')),
+                _SideItem(
+                  icon: LedgaIcons.coins,
+                  label: tr('Anggaran', 'Budgets'),
+                  onTap: () => onOpen(const BudgetsScreen()),
+                ),
+                _SideItem(
+                  icon: LedgaIcons.flag,
+                  label: tr('Target tabungan', 'Savings goals'),
+                  onTap: () => onOpen(const GoalsScreen()),
+                ),
+                _SideItem(
+                  icon: LedgaIcons.bank,
+                  label: tr('Utang & piutang', 'Debts'),
+                  onTap: () => onOpen(const DebtsScreen()),
+                ),
+                _SideItem(
+                  icon: LedgaIcons.repeat,
+                  label: tr('Transaksi berulang', 'Recurring'),
+                  onTap: () => onOpen(const RecurringScreen()),
+                ),
+                _SideLabel(tr('Alat', 'Tools')),
+                _SideItem(
+                  icon: LedgaIcons.calculator,
+                  label: tr('Kalkulator', 'Calculator'),
+                  onTap: () => onOpen(const CalculatorScreen()),
+                ),
+                _SideItem(
+                  icon: LedgaIcons.receipt,
+                  label: 'Split bill',
+                  onTap: () => onOpen(const SplitBillScreen()),
+                ),
+                _SideItem(
+                  icon: LedgaIcons.heart,
+                  label: 'Zakat',
+                  onTap: () => onOpen(const ZakatScreen()),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          _SideItem(
+            icon: LedgaIcons.settings,
+            label: tr('Pengaturan', 'Settings'),
+            onTap: () => onOpen(const SettingsScreen()),
+          ),
+          const SizedBox(height: 6),
+          HoverSurface(
+            radius: 24,
+            color: l.tangerine,
+            hoverColor:
+                Color.alphaBlend(Colors.white.withOpacity(0.18), l.tangerine),
+            onTap: onAdd,
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const LedgaIcon(LedgaIcons.plus, color: AppColors.ink),
+                  const SizedBox(width: 8),
+                  Text(
+                    tr('Catat', 'Add'),
+                    style: const TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: AppColors.ink,
                     ),
                   ),
-                ),
-              ),
-            ),
-          const Spacer(),
-          HoverSurface(
-            radius: 26,
-            color: l.tangerine,
-            hoverColor: Color.alphaBlend(
-                Colors.white.withOpacity(0.18), l.tangerine),
-            onTap: onAdd,
-            child: Builder(
-              builder: (context) => SizedBox(
-                height: 52,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const LedgaIcon(LedgaIcons.plus, color: AppColors.ink),
-                    const SizedBox(width: 8),
-                    Text(
-                      tr('Catat', 'Add'),
-                      style: const TextStyle(
-                        fontFamily: 'PlusJakartaSans',
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ],
-                ),
+                ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SideLabel extends StatelessWidget {
+  final String text;
+
+  const _SideLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
+      child: Text(
+        text.toUpperCase(),
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.6,
+          color: Color(0xFF6F8D8B),
+        ),
+      ),
+    );
+  }
+}
+
+class _SideItem extends StatelessWidget {
+  final String icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _SideItem({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.selected = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.ledga;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 3),
+      child: HoverSurface(
+        radius: 20,
+        color: selected ? AppColors.sun : Colors.transparent,
+        hoverColor:
+            selected ? AppColors.sun : Colors.white.withOpacity(0.09),
+        onTap: onTap,
+        child: SizedBox(
+          height: 40,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
+                LedgaIcon(
+                  icon,
+                  size: 20,
+                  color: selected ? AppColors.ink : l.navMuted,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: selected ? AppColors.ink : l.navMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

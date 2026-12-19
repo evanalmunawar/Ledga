@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'ledga_tile.dart';
 import '../../core/theme/ledga_icons.dart';
 
 /// Permukaan yang bisa disentuh dengan hover dan tekan yang halus: warna latar
@@ -11,6 +12,9 @@ class HoverSurface extends StatefulWidget {
   final VoidCallback? onLongPress;
   final double radius;
 
+  /// Bila diisi, menggantikan [radius] (untuk sudut tidak seragam).
+  final BorderRadius? borderRadius;
+
   /// Warna dasar; transparan (bawaan) berarti hanya terlihat saat hover.
   final Color color;
   final Color? hoverColor;
@@ -21,6 +25,7 @@ class HoverSurface extends StatefulWidget {
     this.onTap,
     this.onLongPress,
     this.radius = 20,
+    this.borderRadius,
     this.color = Colors.transparent,
     this.hoverColor,
   });
@@ -42,7 +47,7 @@ class _HoverSurfaceState extends State<HoverSurface> {
     // Dasar transparan memakai warna hover tanpa alfa agar transisinya tidak
     // melewati abu-abu.
     final base = widget.color.alpha == 0 ? hover.withOpacity(0) : widget.color;
-    final radius = BorderRadius.circular(widget.radius);
+    final radius = widget.borderRadius ?? BorderRadius.circular(widget.radius);
     return MouseRegion(
       cursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) => setState(() => _hover = true),
@@ -69,6 +74,48 @@ class _HoverSurfaceState extends State<HoverSurface> {
               child: widget.child,
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pil kecil berikon untuk pintasan (mis. Laporan, Arus kas).
+class LedgaPill extends StatelessWidget {
+  final String markup;
+  final String label;
+  final VoidCallback onTap;
+
+  const LedgaPill({
+    super.key,
+    required this.markup,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return HoverSurface(
+      radius: 20,
+      color: Theme.of(context).colorScheme.surfaceContainer,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LedgaTile(
+              markup: markup,
+              colors: TileColors.primary(context),
+              size: 32,
+              radius: 12,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+            ),
+          ],
         ),
       ),
     );

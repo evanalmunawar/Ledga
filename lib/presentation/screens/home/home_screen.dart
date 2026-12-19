@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/currency_formatter.dart';
+import '../../providers/finance_providers.dart';
+import '../budgets/budgets_screen.dart';
 import '../../widgets/ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -38,6 +41,7 @@ class HomeScreen extends ConsumerWidget {
     final monthlyExpense = ref.watch(monthlyExpenseProvider);
     final weekExpense = ref.watch(weeklyExpenseProvider);
     final needsExchangeRate = ref.watch(totalBalanceNeedsExchangeRateProvider);
+    final budget = ref.watch(budgetOverviewProvider);
     final transactionsAsync = ref.watch(transactionsStreamProvider);
     final details = ref.watch(transactionDetailsMapProvider);
     final accountsAsync = ref.watch(accountsStreamProvider);
@@ -168,6 +172,13 @@ class HomeScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (budget.hasBudget) ...[
+                const SizedBox(height: 16),
+                _BudgetCard(
+                  overview: budget,
+                  onTap: () => open(const BudgetsScreen()),
+                ),
+              ],
               const SizedBox(height: 16),
               const QuickTemplates(),
               const SizedBox(height: 24),
@@ -272,6 +283,88 @@ class _ShortcutChip extends StatelessWidget {
             Text(
               label,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Ringkasan anggaran bulan ini di beranda; hanya muncul bila sudah ada
+/// anggaran. Warna bergeser dari teal ke jeruk lalu koral saat mendekati batas.
+class _BudgetCard extends StatelessWidget {
+  final BudgetOverview overview;
+  final VoidCallback onTap;
+
+  const _BudgetCard({required this.overview, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final l = context.ledga;
+    final ratio = overview.ratio;
+    final color = ratio >= 1
+        ? l.expense
+        : ratio >= 0.8
+            ? l.tangerine
+            : s.primary;
+    return HoverSurface(
+      color: s.surfaceContainer,
+      borderRadius: const BorderRadius.only(
+        topLeft: Radius.circular(28),
+        topRight: Radius.circular(28),
+        bottomRight: Radius.circular(28),
+        bottomLeft: Radius.circular(12),
+      ),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            LedgaTile(
+              markup: LedgaIcons.coins,
+              colors: TileColors(color, color.withOpacity(0.15)),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr('Anggaran bulan ini', 'This month’s budget'),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 15),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${CurrencyFormatter.format(overview.spent)} / ${CurrencyFormatter.format(overview.limit)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: s.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(5),
+                    child: LinearProgressIndicator(
+                      value: ratio.clamp(0.0, 1.0),
+                      minHeight: 8,
+                      color: color,
+                      backgroundColor: s.surfaceContainerHighest,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 14),
+            Text(
+              '${(ratio * 100).round()}%',
+              style: TextStyle(
+                fontFamily: 'BricolageGrotesque',
+                fontWeight: FontWeight.w800,
+                fontSize: 20,
+                color: color,
+              ),
             ),
           ],
         ),
