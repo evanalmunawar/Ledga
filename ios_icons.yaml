@@ -1,0 +1,9 @@
+# Dipakai saat proyek iOS dibuat (folder ios/ belum ada di repo; dibuat lewat
+# `flutter create --platforms=ios .`). Jalankan setelahnya:
+#   dart run flutter_launcher_icons -f ios_icons.yaml
+# iOS memberi sudut membulat sendiri, jadi gambarnya persegi penuh tanpa alfa.
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon_ios.png"
+  android: false
+  ios: true
+  remove_alpha_ios: true
