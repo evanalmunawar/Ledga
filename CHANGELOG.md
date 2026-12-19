@@ -5,6 +5,7 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Animasi dan splash: transisi antar layar yang lembut (memudar dan naik tipis, layar di bawahnya mengecil sedikit), pergantian tab yang memudar halus, splash animasi singkat saat aplikasi dibuka (menghormati pengaturan kurangi animasi), dan splash native Android berwarna teal dengan logo (termasuk Android 12+)
 - Redesain tampilan Fase 5: sisa warna lama dipindah ke warna yang ikut tema terang/gelap (investasi, anggaran, utang, target, backup/impor, pengingat pajak, detail transaksi, kalkulator), tombol aksi berisiko/pemasukan dengan teks yang tetap terbaca di tema gelap, daftar kategori dan riwayat investasi dengan ubin ikon, kartu backup, dan sudut atas sheet dibulatkan lebih besar
 - Redesain tampilan Fase 4 dan polesan: label kolom isian kini di dalam kotak (tidak menimpa isi), pilihan/dropdown berbentuk pil dengan menu membulat, hover dan tekan yang halus di sidebar, daftar, chip, dan tombol jendela, mengetuk area kosong melepas fokus di semua layar, Laporan/Kekayaan bersih/Kalkulator ikut gaya baru, tab berbentuk pil
 - Perbaikan: jarak antar kolom isian yang menempel (mis. Sinkron WiFi), tombol jendela desktop yang berubah jadi kotak abu-abu saat disentuh kursor (Tooltip di luar Navigator), dan bar navigasi ponsel yang terlalu renggang

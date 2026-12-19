@@ -17,6 +17,7 @@ import 'presentation/providers/repository_providers.dart';
 import 'presentation/providers/theme_provider.dart';
 import 'presentation/screens/root_screen.dart';
 import 'presentation/screens/security/app_lock_gate.dart';
+import 'presentation/screens/splash_screen.dart';
 import 'presentation/widgets/window_chrome.dart';
 
 Future<void> main() async {
@@ -64,7 +65,7 @@ class LedgaApp extends ConsumerWidget {
           child: AppLockGate(child: child ?? const SizedBox.shrink()),
         ),
       ),
-      home: const _AppInitializer(child: RootScreen()),
+      home: const SplashGate(child: _AppInitializer(child: RootScreen())),
     );
   }
 }

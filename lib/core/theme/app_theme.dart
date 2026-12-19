@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'page_transitions.dart';
+
 /// Palet warna inti Ledga: teal laut sebagai identitas, kuning mentega dan
 /// jeruk sebagai aksen. Ungu hanya dipakai secuil (ubin lilac).
 ///
@@ -296,6 +298,7 @@ class AppTheme {
     final stadium = const StadiumBorder();
 
     return base.copyWith(
+      pageTransitionsTheme: ledgaPageTransitions,
       // Sorotan dan percikan yang lembut dan bernuansa teal, bukan abu-abu kaku.
       splashFactory: InkRipple.splashFactory,
       hoverColor: s.primary.withOpacity(0.07),

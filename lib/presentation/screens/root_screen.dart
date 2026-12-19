@@ -55,7 +55,7 @@ class _RootScreenState extends State<RootScreen> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 800;
-    final content = IndexedStack(index: _currentIndex, children: _screens);
+    final content = _TabFade(index: _currentIndex, children: _screens);
     final items = [
       _NavItem(LedgaIcons.home, tr('Beranda', 'Home')),
       _NavItem(LedgaIcons.swap, tr('Transaksi', 'Transactions')),
@@ -81,6 +81,57 @@ class _RootScreenState extends State<RootScreen> {
       bottomNavigationBar: wide
           ? null
           : _PillNav(items: items, selected: _currentIndex, onSelect: select),
+    );
+  }
+}
+
+/// Pergantian tab dengan transisi memudar dan naik tipis. Semua tab tetap
+/// hidup di [IndexedStack] sehingga state-nya tidak hilang.
+class _TabFade extends StatefulWidget {
+  final int index;
+  final List<Widget> children;
+
+  const _TabFade({required this.index, required this.children});
+
+  @override
+  State<_TabFade> createState() => _TabFadeState();
+}
+
+class _TabFadeState extends State<_TabFade>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(_TabFade old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index &&
+        !MediaQuery.of(context).disableAnimations) {
+      _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final curved = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.012),
+          end: Offset.zero,
+        ).animate(curved),
+        child: IndexedStack(index: widget.index, children: widget.children),
+      ),
     );
   }
 }
