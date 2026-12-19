@@ -1,4 +1,5 @@
 import 'data/backup/auto_backup.dart';
+import 'presentation/providers/finance_providers.dart';
 import 'presentation/screens/onboarding_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'presentation/providers/database_provider.dart';
@@ -145,6 +146,7 @@ class _AppInitializerState extends ConsumerState<_AppInitializer>
       final done = await AutoBackup.run(ref.read(backupRepositoryProvider));
       if (!done) return;
       await ref.read(reminderSettingsProvider).markBackupDone();
+      ref.invalidate(reminderConfigProvider);
       await ref.read(reminderCoordinatorProvider).reschedule();
     } catch (e) {
       debugPrint('Backup otomatis gagal: $e');

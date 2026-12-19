@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../providers/finance_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
@@ -33,6 +34,7 @@ class SettingsScreen extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final exchangeRate = ref.watch(exchangeRateProvider);
     final lock = ref.watch(appLockProvider);
+    final lastBackup = ref.watch(reminderConfigProvider).value?.lastBackupAt;
     final scheme = Theme.of(context).colorScheme;
     final l = context.ledga;
 
@@ -46,6 +48,16 @@ class SettingsScreen extends ConsumerWidget {
       ThemeMode.light => tr('Tema terang', 'Light theme'),
       ThemeMode.dark => tr('Tema gelap', 'Dark theme'),
     };
+    String backupLabel() {
+      if (lastBackup == null) {
+        return tr('Belum pernah backup', 'No backup yet');
+      }
+      final days = DateTime.now().difference(lastBackup).inDays;
+      if (days <= 0) return tr('Backup hari ini', 'Backed up today');
+      if (days == 1) return tr('Backup kemarin', 'Backed up yesterday');
+      return tr('Backup $days hari lalu', 'Backed up $days days ago');
+    }
+
     final langLabel = switch (L10n.choice) {
       'id' => 'Indonesia',
       'en' => 'English',
@@ -149,6 +161,7 @@ class SettingsScreen extends ConsumerWidget {
                             ? tr('PIN aktif', 'PIN on')
                             : tr('PIN mati', 'PIN off'),
                       ),
+                      _StatusChip(markup: LedgaIcons.cloud, text: backupLabel()),
                       _StatusChip(markup: LedgaIcons.category, text: themeLabel),
                       _StatusChip(markup: LedgaIcons.globe, text: langLabel),
                     ],

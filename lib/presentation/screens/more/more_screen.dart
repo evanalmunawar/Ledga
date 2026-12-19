@@ -39,7 +39,7 @@ class MoreScreen extends ConsumerWidget {
     final l = context.ledga;
     final overview = ref.watch(budgetOverviewProvider);
     final goals = ref.watch(goalsStreamProvider).value ?? [];
-    final debts = ref.watch(debtsStreamProvider).value ?? [];
+    final due = ref.watch(debtDueOverviewProvider);
     final rules = ref.watch(_moreRulesProvider).value ?? [];
     final activeRules = rules.where((r) => r.isActive).length;
 
@@ -147,10 +147,16 @@ class MoreScreen extends ConsumerWidget {
                       markup: LedgaIcons.bank,
                       colors: TileColors(l.expense, l.expenseSoft),
                       title: tr('Utang & piutang', 'Debts & receivables'),
-                      subtitle: debts.isEmpty
-                          ? tr('Belum ada', 'None yet')
-                          : tr('${debts.length} tercatat',
-                              '${debts.length} recorded'),
+                      subtitle: due.overdue > 0
+                          ? tr('${due.overdue} lewat jatuh tempo',
+                              '${due.overdue} overdue')
+                          : due.dueSoon > 0
+                              ? tr('${due.dueSoon} jatuh tempo ≤ 7 hari',
+                                  '${due.dueSoon} due within 7 days')
+                              : due.active > 0
+                                  ? tr('${due.active} aktif',
+                                      '${due.active} active')
+                                  : tr('Belum ada', 'None yet'),
                       radius: const BorderRadius.only(
                         topLeft: Radius.circular(32),
                         topRight: Radius.circular(12),

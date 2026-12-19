@@ -136,3 +136,42 @@ final budgetOverviewProvider = Provider<BudgetOverview>((ref) {
   }
   return BudgetOverview(used, limit);
 });
+
+/// Ringkasan utang/piutang yang belum lunas: jumlah aktif, yang sudah lewat
+/// jatuh tempo, dan yang jatuh tempo dalam 7 hari ke depan.
+class DebtDueOverview {
+  final int active;
+  final int overdue;
+  final int dueSoon;
+
+  const DebtDueOverview(this.active, this.overdue, this.dueSoon);
+}
+
+final debtDueOverviewProvider = Provider<DebtDueOverview>((ref) {
+  final debts = ref.watch(debtsStreamProvider).value ?? [];
+  final payments = ref.watch(allDebtPaymentsProvider).value ?? [];
+  final paidByDebt = <String, double>{};
+  for (final p in payments) {
+    paidByDebt[p.debtId] = (paidByDebt[p.debtId] ?? 0) + p.amount;
+  }
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final soon = today.add(const Duration(days: 7));
+  var active = 0;
+  var overdue = 0;
+  var dueSoon = 0;
+  for (final d in debts) {
+    final s = summaryForDebt(d, paidByDebt[d.id] ?? 0);
+    if (s.isSettled) continue;
+    active++;
+    final next = d.kind == 'formal' ? s.nextDueDate(d.startDate) : d.dueDate;
+    if (next == null) continue;
+    final due = DateTime(next.year, next.month, next.day);
+    if (due.isBefore(today)) {
+      overdue++;
+    } else if (!due.isAfter(soon)) {
+      dueSoon++;
+    }
+  }
+  return DebtDueOverview(active, overdue, dueSoon);
+});
