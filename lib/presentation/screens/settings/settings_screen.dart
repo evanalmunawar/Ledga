@@ -71,20 +71,24 @@ class SettingsScreen extends ConsumerWidget {
           children: [
             Row(
               children: [
-                HoverSurface(
-                  radius: 16,
-                  color: scheme.surfaceContainer,
-                  onTap: () => Navigator.of(context).maybePop(),
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Center(
-                      child: Icon(Icons.arrow_back_rounded,
-                          color: scheme.onSurface),
+                // Tombol kembali hanya ada bila layar ini dibuka dari layar lain
+                // (mis. dari Lainnya); di desktop ia adalah tujuan utama.
+                if (Navigator.of(context).canPop()) ...[
+                  HoverSurface(
+                    radius: 16,
+                    color: scheme.surfaceContainer,
+                    onTap: () => Navigator.of(context).maybePop(),
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Center(
+                        child: Icon(Icons.arrow_back_rounded,
+                            color: scheme.onSurface),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 14),
+                  const SizedBox(width: 14),
+                ],
                 Text(
                   tr('Pengaturan', 'Settings'),
                   style: Theme.of(context)

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import '../widgets/ledga_controls.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:quick_actions/quick_actions.dart';
 
 import 'home/home_screen.dart';
@@ -23,6 +24,26 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/ledga_icons.dart';
 import '../widgets/window_chrome.dart';
 
+/// Tujuan navigasi utama. Lima yang pertama ada di bar bawah ponsel; di
+/// desktop semuanya ada di sidebar. Setiap tujuan punya navigator sendiri di
+/// dalam shell, jadi membuka layar apa pun (termasuk sub-layar seperti detail
+/// transaksi) tidak pernah menutupi sidebar atau bar navigasi.
+enum _Dest {
+  home,
+  transactions,
+  wallets,
+  investments,
+  more,
+  budgets,
+  goals,
+  debts,
+  recurring,
+  calculator,
+  splitBill,
+  zakat,
+  settings,
+}
+
 /// Shell navigasi utama Ledga: bar pil melayang di ponsel, sidebar melayang
 /// di layar lebar (desktop).
 class RootScreen extends StatefulWidget {
@@ -33,7 +54,14 @@ class RootScreen extends StatefulWidget {
 }
 
 class _RootScreenState extends State<RootScreen> {
-  int _currentIndex = 0;
+  _Dest _dest = _Dest.home;
+
+  /// Tujuan yang sudah pernah dibuka; baru dibangun saat pertama dikunjungi
+  /// lalu dipertahankan (posisi gulir dan isian tidak hilang).
+  final Set<_Dest> _visited = {_Dest.home};
+  final Map<_Dest, GlobalKey<NavigatorState>> _keys = {
+    for (final d in _Dest.values) d: GlobalKey<NavigatorState>(),
+  };
 
   @override
   void initState() {
@@ -52,18 +80,74 @@ class _RootScreenState extends State<RootScreen> {
     ]);
   }
 
-  static const _screens = [
-    HomeScreen(),
-    TransactionsScreen(),
-    WalletsScreen(),
-    InvestmentsScreen(),
-    MoreScreen(),
-  ];
+  Widget _root(_Dest d) {
+    switch (d) {
+      case _Dest.home:
+        return const HomeScreen();
+      case _Dest.transactions:
+        return const TransactionsScreen();
+      case _Dest.wallets:
+        return const WalletsScreen();
+      case _Dest.investments:
+        return const InvestmentsScreen();
+      case _Dest.more:
+        return const MoreScreen();
+      case _Dest.budgets:
+        return const BudgetsScreen();
+      case _Dest.goals:
+        return const GoalsScreen();
+      case _Dest.debts:
+        return const DebtsScreen();
+      case _Dest.recurring:
+        return const RecurringScreen();
+      case _Dest.calculator:
+        return const CalculatorScreen();
+      case _Dest.splitBill:
+        return const SplitBillScreen();
+      case _Dest.zakat:
+        return const ZakatScreen();
+      case _Dest.settings:
+        return const SettingsScreen();
+    }
+  }
+
+  /// Pindah tujuan. Mengetuk tujuan yang sedang aktif kembali ke layar
+  /// awalnya (menutup sub-layar yang terbuka).
+  void _go(_Dest d) {
+    if (d == _dest) {
+      _keys[d]!.currentState?.popUntil((r) => r.isFirst);
+      return;
+    }
+    setState(() {
+      _dest = d;
+      _visited.add(d);
+    });
+  }
+
+  void _onBack() {
+    final nav = _keys[_dest]!.currentState;
+    if (nav != null && nav.canPop()) {
+      nav.pop();
+    } else if (_dest != _Dest.home) {
+      setState(() => _dest = _Dest.home);
+    } else if (Platform.isAndroid) {
+      SystemNavigator.pop();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 800;
-    final content = _TabFade(index: _currentIndex, children: _screens);
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final content = _TabFade(
+      index: _dest.index,
+      children: [
+        for (final d in _Dest.values)
+          _visited.contains(d)
+              ? _TabNavigator(navKey: _keys[d]!, child: _root(d))
+              : const SizedBox.shrink(),
+      ],
+    );
     final items = [
       _NavItem(LedgaIcons.home, tr('Beranda', 'Home')),
       _NavItem(LedgaIcons.swap, tr('Transaksi', 'Transactions')),
@@ -71,27 +155,57 @@ class _RootScreenState extends State<RootScreen> {
       _NavItem(LedgaIcons.trend, tr('Investasi', 'Investments')),
       _NavItem(LedgaIcons.category, tr('Lainnya', 'More')),
     ];
-    void select(int i) => setState(() => _currentIndex = i);
 
-    return Scaffold(
-      // Layar lebar (desktop) memakai sidebar; ponsel memakai bar pil.
-      body: wide
-          ? Row(children: [
-              _Sidebar(
-                // Di desktop, "Lainnya" tidak perlu: isinya sudah ada di sidebar.
-                items: items.take(4).toList(),
-                selected: _currentIndex,
-                onSelect: select,
-                onAdd: () => showAddTransactionSheet(context),
-                onOpen: (screen) => Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => screen)),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack();
+      },
+      child: Scaffold(
+        // Tiap layar di dalam mengurus keyboard-nya sendiri.
+        resizeToAvoidBottomInset: false,
+        // Layar lebar (desktop) memakai sidebar; ponsel memakai bar pil.
+        body: wide
+            ? Row(children: [
+                _Sidebar(
+                  // Di desktop, "Lainnya" tidak perlu: isinya sudah ada di sidebar.
+                  items: items.take(4).toList(),
+                  selected: _dest,
+                  onGo: _go,
+                  onAdd: () => showAddTransactionSheet(context),
+                ),
+                Expanded(child: content),
+              ])
+            : content,
+        // Bar disembunyikan saat keyboard terbuka supaya tidak memakan layar.
+        bottomNavigationBar: wide || keyboardOpen
+            ? null
+            : _PillNav(
+                items: items,
+                // Layar Rencana/Alat/Pengaturan hidup di bawah "Lainnya".
+                selected: _dest.index <= 4 ? _dest.index : 4,
+                onSelect: (i) => _go(_Dest.values[i]),
               ),
-              Expanded(child: content),
-            ])
-          : content,
-      bottomNavigationBar: wide
-          ? null
-          : _PillNav(items: items, selected: _currentIndex, onSelect: select),
+      ),
+    );
+  }
+}
+
+/// Navigator bersarang untuk satu tujuan.
+class _TabNavigator extends StatelessWidget {
+  final GlobalKey<NavigatorState> navKey;
+  final Widget child;
+
+  const _TabNavigator({required this.navKey, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Navigator(
+      key: navKey,
+      onGenerateRoute: (settings) => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => child,
+      ),
     );
   }
 }
@@ -256,17 +370,15 @@ class _PillNav extends StatelessWidget {
 /// tombol Catat di bawah.
 class _Sidebar extends StatelessWidget {
   final List<_NavItem> items;
-  final int selected;
-  final ValueChanged<int> onSelect;
+  final _Dest selected;
+  final ValueChanged<_Dest> onGo;
   final VoidCallback onAdd;
-  final ValueChanged<Widget> onOpen;
 
   const _Sidebar({
     required this.items,
     required this.selected,
-    required this.onSelect,
+    required this.onGo,
     required this.onAdd,
-    required this.onOpen,
   });
 
   @override
@@ -323,45 +435,52 @@ class _Sidebar extends StatelessWidget {
                   _SideItem(
                     icon: items[i].icon,
                     label: items[i].label,
-                    selected: i == selected,
-                    onTap: () => onSelect(i),
+                    selected: _Dest.values[i] == selected,
+                    onTap: () => onGo(_Dest.values[i]),
                   ),
                 _SideLabel(tr('Rencana', 'Plans')),
                 _SideItem(
                   icon: LedgaIcons.coins,
                   label: tr('Anggaran', 'Budgets'),
-                  onTap: () => onOpen(const BudgetsScreen()),
+                  selected: selected == _Dest.budgets,
+                  onTap: () => onGo(_Dest.budgets),
                 ),
                 _SideItem(
                   icon: LedgaIcons.flag,
                   label: tr('Target tabungan', 'Savings goals'),
-                  onTap: () => onOpen(const GoalsScreen()),
+                  selected: selected == _Dest.goals,
+                  onTap: () => onGo(_Dest.goals),
                 ),
                 _SideItem(
                   icon: LedgaIcons.bank,
                   label: tr('Utang & piutang', 'Debts'),
-                  onTap: () => onOpen(const DebtsScreen()),
+                  selected: selected == _Dest.debts,
+                  onTap: () => onGo(_Dest.debts),
                 ),
                 _SideItem(
                   icon: LedgaIcons.repeat,
                   label: tr('Transaksi berulang', 'Recurring'),
-                  onTap: () => onOpen(const RecurringScreen()),
+                  selected: selected == _Dest.recurring,
+                  onTap: () => onGo(_Dest.recurring),
                 ),
                 _SideLabel(tr('Alat', 'Tools')),
                 _SideItem(
                   icon: LedgaIcons.calculator,
                   label: tr('Kalkulator', 'Calculator'),
-                  onTap: () => onOpen(const CalculatorScreen()),
+                  selected: selected == _Dest.calculator,
+                  onTap: () => onGo(_Dest.calculator),
                 ),
                 _SideItem(
                   icon: LedgaIcons.receipt,
                   label: 'Split bill',
-                  onTap: () => onOpen(const SplitBillScreen()),
+                  selected: selected == _Dest.splitBill,
+                  onTap: () => onGo(_Dest.splitBill),
                 ),
                 _SideItem(
                   icon: LedgaIcons.heart,
                   label: 'Zakat',
-                  onTap: () => onOpen(const ZakatScreen()),
+                  selected: selected == _Dest.zakat,
+                  onTap: () => onGo(_Dest.zakat),
                 ),
               ],
             ),
@@ -370,7 +489,8 @@ class _Sidebar extends StatelessWidget {
           _SideItem(
             icon: LedgaIcons.settings,
             label: tr('Pengaturan', 'Settings'),
-            onTap: () => onOpen(const SettingsScreen()),
+            selected: selected == _Dest.settings,
+            onTap: () => onGo(_Dest.settings),
           ),
           const SizedBox(height: 6),
           HoverSurface(
