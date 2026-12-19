@@ -141,7 +141,9 @@ class GoalDetailScreen extends ConsumerWidget {
         deadline.isBefore(DateUtils.dateOnly(now));
     final perMonth =
         monthlyNeeded(remaining: p.remaining, deadline: deadline, now: now);
-    final color = p.reached ? AppColors.income : AppColors.primary;
+    final color = p.reached
+        ? context.ledga.income
+        : Theme.of(context).colorScheme.primary;
     final fmt = DateFormat('d MMM yyyy', 'id_ID');
 
     Widget row(String label, String value, {Color? valueColor}) => Padding(
@@ -222,7 +224,7 @@ class GoalDetailScreen extends ConsumerWidget {
           if (!p.reached) row('Sisa', CurrencyFormatter.format(p.remaining)),
           if (deadline != null)
             row('Tenggat', '${fmt.format(deadline)}${overdue ? ' (lewat)' : ''}',
-                valueColor: overdue ? AppColors.expense : null),
+                valueColor: overdue ? context.ledga.expense : null),
           if (perMonth != null)
             row('Perlu per bulan', '±${CurrencyFormatter.format(perMonth)}'),
           row(
@@ -265,7 +267,9 @@ class GoalDetailScreen extends ConsumerWidget {
                 title: Text(
                   '${c.amount >= 0 ? '+' : '-'}${CurrencyFormatter.format(c.amount.abs())}',
                   style: TextStyle(
-                      color: c.amount >= 0 ? AppColors.income : AppColors.expense),
+                      color: c.amount >= 0
+                          ? context.ledga.income
+                          : context.ledga.expense),
                 ),
                 subtitle: Text(
                     '${fmt.format(c.date)}${c.note.isEmpty ? '' : ' • ${c.note}'}'),

@@ -105,7 +105,7 @@ class _AddLotToHoldingSheetState extends ConsumerState<_AddLotToHoldingSheet> {
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -229,7 +229,7 @@ class _AddLotToHoldingSheetState extends ConsumerState<_AddLotToHoldingSheet> {
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: AppColors.income),
+                    style: context.positiveButtonStyle,
                     onPressed: _isSaving ? null : _save,
                     child: _isSaving
                         ? const SizedBox(

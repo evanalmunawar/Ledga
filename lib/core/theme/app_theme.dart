@@ -157,6 +157,18 @@ extension LedgaColorsContext on BuildContext {
   /// Warna tambahan Ledga untuk tema yang sedang aktif.
   LedgaColors get ledga =>
       Theme.of(this).extension<LedgaColors>() ?? LedgaColors.light;
+
+  // Warna aksen versi gelap lebih terang, jadi teks tombolnya memakai tinta.
+  Color get _onAccent =>
+      Theme.of(this).brightness == Brightness.dark ? AppColors.ink : Colors.white;
+
+  /// Tombol isi berwarna koral untuk aksi berisiko (hapus, timpa, jual).
+  ButtonStyle get dangerButtonStyle => FilledButton.styleFrom(
+      backgroundColor: ledga.expense, foregroundColor: _onAccent);
+
+  /// Tombol isi berwarna teal untuk aksi pemasukan/penambahan.
+  ButtonStyle get positiveButtonStyle => FilledButton.styleFrom(
+      backgroundColor: ledga.income, foregroundColor: _onAccent);
 }
 
 /// Definisi tema terang dan gelap untuk seluruh aplikasi.

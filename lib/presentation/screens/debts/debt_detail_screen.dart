@@ -46,7 +46,7 @@ class DebtDetailScreen extends ConsumerWidget {
     final paid = payments.fold<double>(0, (sum, p) => sum + p.amount);
     final s = summaryForDebt(debt, paid);
     final mine = debt.direction == 'owed_by_me';
-    final color = mine ? AppColors.expense : AppColors.income;
+    final color = mine ? context.ledga.expense : context.ledga.income;
     final fmt = DateFormat('d MMM yyyy', 'id_ID');
     final today = DateUtils.dateOnly(DateTime.now());
     final next = debt.kind == 'formal' ? s.nextDueDate(debt.startDate) : debt.dueDate;
@@ -134,7 +134,7 @@ class DebtDetailScreen extends ConsumerWidget {
           if (next != null)
             row(debt.kind == 'formal' ? 'Jatuh tempo berikutnya' : 'Batas pelunasan',
                 '${fmt.format(next)}${overdue ? ' (lewat)' : ''}',
-                valueColor: overdue ? AppColors.expense : null),
+                valueColor: overdue ? context.ledga.expense : null),
           if (debt.note.isNotEmpty) row('Catatan', debt.note),
           const SizedBox(height: 16),
           if (!s.isSettled)

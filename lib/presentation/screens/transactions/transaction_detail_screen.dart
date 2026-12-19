@@ -85,10 +85,10 @@ class TransactionDetailScreen extends ConsumerWidget {
     final isExpense = tx.type == 'expense';
     final isIncome = tx.type == 'income';
     final color = isExpense
-        ? AppColors.expense
+        ? context.ledga.expense
         : isIncome
-            ? AppColors.income
-            : AppColors.primary;
+            ? context.ledga.income
+            : context.ledga.lilac;
     final title = detail?.title ??
         category?.name ??
         (tx.type == 'transfer' ? 'Transfer' : 'Transaksi');

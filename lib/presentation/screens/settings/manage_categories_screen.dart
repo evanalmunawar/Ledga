@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_tile.dart';
+import '../../../core/theme/ledga_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -85,7 +87,10 @@ class _CategoryList extends ConsumerWidget {
     return categoriesAsync.when(
       data: (categories) {
         if (categories.isEmpty) {
-          return const Center(child: Text('Belum ada kategori.'));
+          return const LedgaEmptyState(
+            markup: LedgaIcons.category,
+            message: 'Belum ada kategori.',
+          );
         }
         return ListView.builder(
           padding: const EdgeInsets.only(bottom: 80),
@@ -93,14 +98,15 @@ class _CategoryList extends ConsumerWidget {
           itemBuilder: (context, index) {
             final category = categories[index];
             return ListTile(
-              leading: CircleAvatar(
-                backgroundColor: Color(category.colorValue).withOpacity(0.15),
-                child: Icon(
-                  IconMapper.fromName(category.iconName),
-                  color: Color(category.colorValue),
-                ),
+              leading: LedgaTile(
+                markup: IconMapper.markup(category.iconName),
+                colors: TileColors(Color(category.colorValue),
+                    Color(category.colorValue).withOpacity(0.15)),
+                size: 42,
+                radius: 14,
               ),
-              title: Text(category.name),
+              title: Text(category.name,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: category.isDefault ? const Text('Kategori bawaan') : null,
               trailing: PopupMenuButton<String>(
                 onSelected: (value) {
@@ -258,7 +264,7 @@ class _CategoryEditorSheetState extends ConsumerState<_CategoryEditorSheet> {
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),

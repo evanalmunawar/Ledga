@@ -75,7 +75,7 @@ class _AddValuationSheetState extends ConsumerState<_AddValuationSheet> {
       child: Container(
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Form(
@@ -241,7 +241,7 @@ class _AddDividendSheetState extends ConsumerState<_AddDividendSheet> {
       child: Container(
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Form(
@@ -292,7 +292,7 @@ class _AddDividendSheetState extends ConsumerState<_AddDividendSheet> {
                 'Total diterima: ${CurrencyFormatter.format(totalDividend, currencyCode: widget.holding.currency)}',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.income,
+                      color: context.ledga.income,
                     ),
               ),
               const SizedBox(height: 16),
@@ -305,9 +305,10 @@ class _AddDividendSheetState extends ConsumerState<_AddDividendSheet> {
                       : 'Hari ini (default)',
                 ),
                 subtitle: isScheduled
-                    ? const Text(
+                    ? Text(
                         'Akan datang -- dicairkan otomatis saat tanggalnya tiba',
-                        style: TextStyle(color: AppColors.primary),
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary),
                       )
                     : null,
                 trailing: const Icon(Icons.chevron_right),
@@ -325,7 +326,7 @@ class _AddDividendSheetState extends ConsumerState<_AddDividendSheet> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: AppColors.income),
+                  style: context.positiveButtonStyle,
                   onPressed: _isSaving ? null : () => _save(currentQuantity),
                   child: _isSaving
                       ? const SizedBox(

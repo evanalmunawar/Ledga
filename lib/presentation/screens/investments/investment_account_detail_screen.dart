@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_tile.dart';
+import '../../../core/theme/ledga_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -255,22 +257,20 @@ class _CashFlowHistory extends ConsumerWidget {
             children: flows.map((flow) {
               final positive = isPositive.contains(flow.flowType);
               return ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: (positive ? AppColors.income : AppColors.expense)
-                      .withOpacity(0.15),
-                  child: Icon(
-                    positive ? Icons.add : Icons.remove,
-                    color: positive ? AppColors.income : AppColors.expense,
-                    size: 18,
-                  ),
+                leading: LedgaTile(
+                  markup: positive ? LedgaIcons.plus : LedgaIcons.minus,
+                  colors: TileColors.forTransaction(
+                      context, positive ? 'income' : 'expense'),
+                  size: 40,
+                  radius: 14,
                 ),
                 title: Text(_labelFor(flow)),
                 subtitle: Text(DateFormat('d MMM yyyy', 'id_ID').format(flow.date)),
                 trailing: Text(
                   '${positive ? '+' : '-'}${CurrencyFormatter.format(flow.amount)}',
                   style: TextStyle(
-                    color: positive ? AppColors.income : AppColors.expense,
-                    fontWeight: FontWeight.w600,
+                    color: positive ? context.ledga.income : context.ledga.expense,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               );

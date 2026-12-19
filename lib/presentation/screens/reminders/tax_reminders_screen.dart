@@ -46,7 +46,9 @@ class TaxRemindersScreen extends ConsumerWidget {
       }
       final color = r.isDone
           ? null
-          : (diff <= 0 ? AppColors.expense : (diff <= 7 ? Colors.orange : null));
+          : (diff <= 0
+              ? context.ledga.expense
+              : (diff <= 7 ? context.ledga.tangerine : null));
 
       return Card(
         margin: const EdgeInsets.symmetric(vertical: 6),
@@ -73,7 +75,7 @@ class TaxRemindersScreen extends ConsumerWidget {
               : FilledButton.tonal(
                   style: overdue
                       ? FilledButton.styleFrom(
-                          backgroundColor: AppColors.expense.withOpacity(0.15))
+                          backgroundColor: context.ledga.expenseSoft)
                       : null,
                   onPressed: () async {
                     await ref.read(taxReminderRepositoryProvider).markDone(r.id);

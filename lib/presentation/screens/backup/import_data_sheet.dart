@@ -88,7 +88,7 @@ class _ImportDataSheetState extends ConsumerState<_ImportDataSheet> {
             child: const Text('Batal'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
+            style: context.dangerButtonStyle,
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Ya, Ganti Semua Data'),
           ),
@@ -152,7 +152,7 @@ class _ImportDataSheetState extends ConsumerState<_ImportDataSheet> {
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -189,12 +189,13 @@ class _ImportDataSheetState extends ConsumerState<_ImportDataSheet> {
                 const SizedBox(height: 20),
                 Row(
                   children: [
-                    const Icon(Icons.lock_outline, size: 18, color: AppColors.primary),
+                    Icon(Icons.lock_outline_rounded,
+                        size: 18, color: Theme.of(context).colorScheme.primary),
                     const SizedBox(width: 8),
                     Text(
                       'File ini terenkripsi',
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: AppColors.primary,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                     ),
                   ],
@@ -257,7 +258,7 @@ class _ImportDataSheetState extends ConsumerState<_ImportDataSheet> {
                 const SizedBox(height: 12),
                 Text(
                   _errorMessage!,
-                  style: const TextStyle(color: AppColors.expense),
+                  style: TextStyle(color: context.ledga.expense),
                 ),
               ],
 
@@ -265,7 +266,7 @@ class _ImportDataSheetState extends ConsumerState<_ImportDataSheet> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: AppColors.expense),
+                  style: context.dangerButtonStyle,
                   onPressed: (_selectedFilePath == null || _isProcessing)
                       ? null
                       : _startImport,

@@ -205,7 +205,9 @@ class _InvestmentTabState extends State<_InvestmentTab> {
             _row('Nilai akhir', _rp(result.finalValue), bold: true),
             _row('Total modal yang disetor', _rp(result.totalInvested)),
             _row('Keuntungan', _rp(result.gain),
-                color: result.gain >= 0 ? AppColors.income : AppColors.expense),
+                color: result.gain >= 0
+                    ? context.ledga.income
+                    : context.ledga.expense),
             if (result.tax > 0) ...[
               _row('Pajak atas keuntungan', '-${_rp(result.tax)}'),
               _row('Nilai akhir setelah pajak', _rp(result.netValue), bold: true),
@@ -216,16 +218,18 @@ class _InvestmentTabState extends State<_InvestmentTab> {
           const SizedBox(height: 16),
           SizedBox(height: 200, child: _GrowthChart(result: result, initial: initial)),
           const SizedBox(height: 8),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.circle, size: 10, color: AppColors.primary),
-              SizedBox(width: 4),
-              Text('Nilai investasi', style: TextStyle(fontSize: 12)),
-              SizedBox(width: 16),
-              Icon(Icons.circle, size: 10, color: Colors.grey),
-              SizedBox(width: 4),
-              Text('Total setoran', style: TextStyle(fontSize: 12)),
+              Icon(Icons.circle,
+                  size: 10, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 4),
+              const Text('Nilai investasi', style: TextStyle(fontSize: 12)),
+              const SizedBox(width: 16),
+              Icon(Icons.circle,
+                  size: 10, color: Theme.of(context).colorScheme.outline),
+              const SizedBox(width: 4),
+              const Text('Total setoran', style: TextStyle(fontSize: 12)),
             ],
           ),
           _note(
@@ -279,13 +283,13 @@ class _GrowthChart extends StatelessWidget {
       lineBarsData: [
         LineChartBarData(
           spots: investedSpots,
-          color: Colors.grey,
+          color: Theme.of(context).colorScheme.outline,
           barWidth: 2,
           dotData: const FlDotData(show: false),
         ),
         LineChartBarData(
           spots: valueSpots,
-          color: AppColors.primary,
+          color: Theme.of(context).colorScheme.primary,
           barWidth: 3,
           dotData: const FlDotData(show: false),
         ),
@@ -411,7 +415,7 @@ class _SavingsTabState extends State<_SavingsTab> {
             _row('Bunga kotor', _rp(result.grossInterest)),
             if (result.tax > 0) _row('Pajak bunga', '-${_rp(result.tax)}'),
             _row('Bunga bersih diterima', _rp(result.netInterestPaid),
-                bold: true, color: AppColors.income),
+                bold: true, color: context.ledga.income),
             if (result.pendingInterest > 0.5)
               _row('Bunga berjalan (belum cair)', _rp(result.pendingInterest)),
           ]),
@@ -558,7 +562,8 @@ class _TaxTabState extends State<_TaxTab> {
         else
           _resultCard(context, [
             _row('Jumlah bruto', _rp(amount!)),
-            _row('Pajak', '-${_rp(tax)}', bold: true, color: AppColors.expense),
+            _row('Pajak', '-${_rp(tax)}',
+                bold: true, color: context.ledga.expense),
             _row('Diterima bersih', _rp(amount - tax), bold: true),
           ]),
         _note(

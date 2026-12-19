@@ -270,7 +270,7 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -365,7 +365,7 @@ class _AddAccountSheetState extends ConsumerState<_AddAccountSheet> {
                       'Kantong Utama akan dibuat otomatis sebagai pos '
                       'default (bisa diganti nama nanti).',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.primary,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                     ),
                   ],

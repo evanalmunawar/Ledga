@@ -41,7 +41,7 @@ class BackupScreen extends StatelessWidget {
 
             _ActionCard(
               icon: Icons.upload_outlined,
-              iconColor: AppColors.primary,
+              iconColor: Theme.of(context).colorScheme.primary,
               title: 'Export Data',
               subtitle: 'Simpan seluruh data ke sebuah file backup',
               onTap: () => showExportDataSheet(context),
@@ -49,7 +49,7 @@ class BackupScreen extends StatelessWidget {
             const SizedBox(height: 12),
             _ActionCard(
               icon: Icons.download_outlined,
-              iconColor: AppColors.income,
+              iconColor: context.ledga.income,
               title: 'Import Data',
               subtitle: 'Pulihkan data dari file backup (akan mengganti semua data saat ini)',
               onTap: () => showImportDataSheet(context),
@@ -81,13 +81,18 @@ class _ActionCard extends StatelessWidget {
     return Card(
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
-        leading: CircleAvatar(
-          backgroundColor: iconColor.withOpacity(0.15),
+        leading: Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            color: iconColor.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: Icon(icon, color: iconColor),
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: const Icon(Icons.chevron_right_rounded),
         onTap: onTap,
       ),
     );

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_tile.dart';
+import '../../../core/theme/ledga_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/database/app_database.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../providers/investment_providers.dart';
 import '../../providers/repository_providers.dart';
@@ -120,15 +121,13 @@ class HoldingDetailScreen extends ConsumerWidget {
                           usesLotUnit ? lot.quantity / sharesPerLot : lot.quantity;
                       final unitLabel = usesLotUnit ? 'lot' : holding.unit;
                       return ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor:
-                              (isBuy ? AppColors.income : AppColors.expense)
-                                  .withOpacity(0.15),
-                          child: Icon(
-                            isBuy ? Icons.add : Icons.remove,
-                            color: isBuy ? AppColors.income : AppColors.expense,
-                            size: 18,
-                          ),
+                        leading: LedgaTile(
+                          markup: isBuy ? LedgaIcons.plus : LedgaIcons.minus,
+                          colors: isBuy
+                              ? TileColors.forTransaction(context, 'income')
+                              : TileColors.forTransaction(context, 'expense'),
+                          size: 40,
+                          radius: 14,
                         ),
                         title: Text(
                           '${isBuy ? 'Beli' : 'Jual'} ${_formatQty(displayQty)} $unitLabel',
@@ -208,7 +207,7 @@ class HoldingDetailScreen extends ConsumerWidget {
                             : Chip(
                                 label: const Text('Akan datang', style: TextStyle(fontSize: 11)),
                                 visualDensity: VisualDensity.compact,
-                                backgroundColor: AppColors.primary.withOpacity(0.1),
+                                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
                               ),
                       );
                     }).toList(),

@@ -185,7 +185,7 @@ class _ExportDataSheetState extends ConsumerState<_ExportDataSheet> {
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -228,7 +228,9 @@ class _ExportDataSheetState extends ConsumerState<_ExportDataSheet> {
                         ? 'Aman: file tidak bisa dibaca tanpa password/kode pemulihan.'
                         : 'Tidak aman: siapa pun yang punya filenya bisa membaca isinya.',
                     style: TextStyle(
-                      color: _useEncryption ? AppColors.income : AppColors.expense,
+                      color: _useEncryption
+                          ? context.ledga.income
+                          : context.ledga.expense,
                     ),
                   ),
                 ),
