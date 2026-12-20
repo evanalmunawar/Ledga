@@ -289,7 +289,8 @@ class _AddHoldingSheetState extends ConsumerState<_AddHoldingSheet> {
                 const SizedBox(height: 16),
 
                 ListTile(
-                  contentPadding: EdgeInsets.zero,
+                tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                   leading: const Icon(Icons.calendar_today_outlined),
                   title: Text(
                     _selectedDate != null

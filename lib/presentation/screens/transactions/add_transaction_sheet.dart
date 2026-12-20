@@ -752,7 +752,8 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                 ],
 
                 ListTile(
-                  contentPadding: EdgeInsets.zero,
+                tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                   leading: const Icon(Icons.calendar_today_outlined),
                   title: Text(
                     DateFormat('d MMMM yyyy', 'id_ID').format(_selectedDate),
@@ -761,7 +762,8 @@ class _AddTransactionSheetState extends ConsumerState<_AddTransactionSheet> {
                   onTap: _pickDate,
                 ),
                 ListTile(
-                  contentPadding: EdgeInsets.zero,
+                tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                   leading: const Icon(Icons.access_time),
                   title: Text(
                     DateFormat('HH:mm', 'id_ID').format(_selectedDate),

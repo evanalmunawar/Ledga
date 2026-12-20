@@ -103,7 +103,8 @@ class TaxRemindersScreen extends ConsumerWidget {
         children: [
           const NotificationPermissionBanner(),
           ListTile(
-            contentPadding: EdgeInsets.zero,
+                tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
             leading: const Icon(Icons.access_time),
             title: const Text('Jam pengingat'),
             subtitle: Text(

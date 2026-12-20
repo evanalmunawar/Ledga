@@ -113,7 +113,8 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
               },
             ),
             ListTile(
-              contentPadding: EdgeInsets.zero,
+                tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               title: const Text('Tenggat (opsional)'),
               subtitle: Text(_deadline == null
                   ? 'Tidak ditentukan'

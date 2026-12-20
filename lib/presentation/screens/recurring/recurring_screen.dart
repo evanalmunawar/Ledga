@@ -212,7 +212,8 @@ class _RecurringFormState extends ConsumerState<_RecurringForm> {
               decoration: const InputDecoration(labelText: 'Nama / catatan'),
             ),
             ListTile(
-              contentPadding: EdgeInsets.zero,
+                tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               title: const Text('Jadwal berikutnya'),
               subtitle: Text(DateFormat('d MMMM yyyy', 'id_ID').format(_date)),
               trailing: const Icon(Icons.calendar_today_outlined),

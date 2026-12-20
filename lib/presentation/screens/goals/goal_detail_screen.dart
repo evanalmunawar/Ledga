@@ -70,7 +70,8 @@ class GoalDetailScreen extends ConsumerWidget {
                     },
                   ),
                   ListTile(
-                    contentPadding: EdgeInsets.zero,
+                tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                     title: Text(DateFormat('d MMMM yyyy', 'id_ID').format(date)),
                     trailing: const Icon(Icons.calendar_today_outlined),
                     onTap: () async {

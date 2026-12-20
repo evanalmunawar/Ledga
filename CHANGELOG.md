@@ -5,6 +5,7 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Perbaikan: pilihan (dropdown) kini tampil sesuai yang dipilih di semua layar (sebelumnya bergantung pada setState induk) dan menampilkan "Pilih" bila belum ada pilihan; halaman form/detail dibatasi lebarnya di layar lebar; baris pemilih tanggal dan jam kini berkotak seperti kolom isian
 - Navigasi: semua layar (Anggaran, Target, Utang, Berulang, Kalkulator, Split bill, Zakat, Pengaturan, dan sub-layar seperti detail) kini terbuka di dalam shell; sidebar desktop dan bar navigasi ponsel tidak lagi tertutup. Tombol kembali Android menutup sub-layar dulu, lalu kembali ke Beranda, lalu keluar. Bar navigasi ponsel disembunyikan saat keyboard terbuka
 - Lainnya dan Pengaturan: ubin Utang menampilkan jumlah yang lewat jatuh tempo atau jatuh tempo dalam 7 hari, dan kartu Pengaturan menampilkan waktu backup terakhir (ikut diperbarui oleh backup otomatis)
 - Tab "Lainnya" menggantikan tab Pengaturan: ubin Rencana (Anggaran, Target, Utang, Transaksi berulang) dengan info langsung, Alat (Kalkulator, Split bill, Zakat), Analisis, dan pintu ke Pengaturan; Pengaturan didesain ulang (kartu ringkasan, pilihan tema bergambar, kelompok bersudut tidak seragam); sidebar desktop punya bagian Rencana dan Alat; kartu anggaran bulan ini di Beranda saat anggaran sudah diatur

@@ -76,7 +76,8 @@ class BackupReminderScreen extends ConsumerWidget {
               },
             ),
             ListTile(
-              contentPadding: EdgeInsets.zero,
+                tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               title: const Text('Jam pengingat'),
               subtitle: Text(time.format(context)),
               trailing: const Icon(Icons.access_time),

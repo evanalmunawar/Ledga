@@ -220,7 +220,8 @@ class _DebtFormScreenState extends ConsumerState<DebtFormScreen> {
                 ),
             ],
             ListTile(
-              contentPadding: EdgeInsets.zero,
+                tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               title: Text(_formal ? 'Tanggal pinjaman cair' : 'Tanggal'),
               subtitle: Text(DateFormat('d MMMM yyyy', 'id_ID').format(_start)),
               trailing: const Icon(Icons.calendar_today_outlined),
@@ -228,7 +229,8 @@ class _DebtFormScreenState extends ConsumerState<DebtFormScreen> {
             ),
             if (!_formal)
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                 title: const Text('Batas pelunasan (opsional)'),
                 subtitle: Text(_due == null
                     ? 'Tidak ditentukan'

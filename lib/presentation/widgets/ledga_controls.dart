@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'ledga_tile.dart';
+import '../../core/l10n/l10n.dart';
 import '../../core/theme/ledga_icons.dart';
 
 /// Permukaan yang bisa disentuh dengan hover dan tekan yang halus: warna latar
@@ -150,6 +151,22 @@ class LedgaSelect<T> extends StatefulWidget {
 }
 
 class _LedgaSelectState<T> extends State<LedgaSelect<T>> {
+  // Pilihan disimpan di sini (seperti DropdownButtonFormField), sehingga
+  // tampilan tetap berubah walau layar induk tidak memanggil setState.
+  T? _value;
+
+  @override
+  void initState() {
+    super.initState();
+    _value = _value;
+  }
+
+  @override
+  void didUpdateWidget(LedgaSelect<T> old) {
+    super.didUpdateWidget(old);
+    if (old.value != _value) _value = _value;
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
@@ -158,12 +175,12 @@ class _LedgaSelectState<T> extends State<LedgaSelect<T>> {
     final enabled = widget.onChanged != null;
 
     return FormField<T>(
-      initialValue: widget.value,
-      validator: (_) => widget.validator?.call(widget.value),
+      initialValue: _value,
+      validator: (_) => widget.validator?.call(_value),
       builder: (state) {
         DropdownMenuItem<T>? selected;
         for (final i in widget.items) {
-          if (i.value == widget.value) {
+          if (i.value == _value) {
             selected = i;
             break;
           }
@@ -203,11 +220,12 @@ class _LedgaSelectState<T> extends State<LedgaSelect<T>> {
                   MenuItemButton(
                     onPressed: i.enabled
                         ? () {
+                            setState(() => _value = i.value);
                             widget.onChanged?.call(i.value);
                             state.didChange(i.value);
                           }
                         : null,
-                    trailingIcon: i.value == widget.value
+                    trailingIcon: i.value == _value
                         ? LedgaIcon(LedgaIcons.check,
                             size: 18, color: s.onPrimaryContainer)
                         : null,
@@ -215,11 +233,11 @@ class _LedgaSelectState<T> extends State<LedgaSelect<T>> {
                       shape: WidgetStatePropertyAll(RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16))),
                       backgroundColor: WidgetStatePropertyAll(
-                          i.value == widget.value
+                          i.value == _value
                               ? s.primaryContainer
                               : Colors.transparent),
                       foregroundColor: WidgetStatePropertyAll(
-                          i.value == widget.value
+                          i.value == _value
                               ? s.onPrimaryContainer
                               : s.onSurface),
                       padding: const WidgetStatePropertyAll(
@@ -265,7 +283,13 @@ class _LedgaSelectState<T> extends State<LedgaSelect<T>> {
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          child: selected?.child ?? Text(widget.hint ?? ''),
+                          child: selected?.child ??
+                              Text(
+                                widget.hint ??
+                                    widget.decoration?.hintText ??
+                                    tr('Pilih', 'Select'),
+                                style: TextStyle(color: s.onSurfaceVariant),
+                              ),
                         ),
                       ),
                       const SizedBox(width: 8),

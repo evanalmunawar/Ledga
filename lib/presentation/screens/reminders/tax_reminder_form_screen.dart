@@ -118,7 +118,8 @@ class _TaxReminderFormScreenState extends ConsumerState<TaxReminderFormScreen> {
               validator: (v) => (v ?? '').trim().isEmpty ? 'Wajib diisi' : null,
             ),
             ListTile(
-              contentPadding: EdgeInsets.zero,
+                tileColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               title: const Text('Jatuh tempo (hari H)'),
               subtitle: Text(DateFormat('d MMMM yyyy', 'id_ID').format(_due)),
               trailing: const Icon(Icons.calendar_today_outlined),
