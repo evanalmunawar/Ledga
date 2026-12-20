@@ -1,0 +1,85 @@
+name: Release
+
+# Workflow ini HANYA berjalan untuk tag versi (mis. v0.1.1), baik karena tag
+# di-push manual maupun dipanggil oleh workflow "Naikkan Versi".
+#
+# Prinsip penting: rilis dibuat sebagai DRAFT dulu, semua platform dibangun
+# (memakai build.yml), dan rilis baru dipublikasikan (jadi "latest") setelah
+# SEMUA build berhasil. Kalau satu platform gagal, rilis sebelumnya tetap
+# menjadi versi terbaru yang aman diunduh -- tidak ada rilis setengah jadi
+# yang sampai ke pengguna.
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  # Dipanggil oleh workflow "Naikkan Versi" (dijalankan dari tag).
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  create-draft-release:
+    # Mencegah salah klik: jalankan dari tag, bukan dari branch.
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Pastikan versi di pubspec.yaml sama dengan tag
+        run: |
+          v=$(grep '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+)\+.*/\1/')
+          if [ "v$v" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME tidak sama dengan versi di pubspec.yaml (v$v)."
+            exit 1
+          fi
+
+      - name: Ambil catatan rilis dari CHANGELOG
+        run: python3 scripts/catatan-rilis.py "$GITHUB_REF_NAME" > catatan.md
+
+      - name: Buat draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "Ledga ${{ github.ref_name }}"
+          body_path: catatan.md
+          draft: true
+          generate_release_notes: true
+
+  # Membangun APK + AAB (Android) dan paket Linux, Windows, macOS lewat build.yml.
+  build:
+    needs: create-draft-release
+    uses: ./.github/workflows/build.yml
+    secrets: inherit
+
+  publish-release:
+    # Job ini HANYA jalan kalau semua build di atas sukses. Kalau ada satu
+    # platform gagal, draft TIDAK dipublikasikan dan rilis sebelumnya tetap
+    # menjadi "latest".
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Unduh semua hasil build
+        uses: actions/download-artifact@v4
+        with:
+          path: artefak
+
+      - name: Kumpulkan file rilis
+        run: |
+          mkdir -p rilis
+          find artefak -type f \( -name '*.apk' -o -name '*.aab' -o -name '*.tar.gz' -o -name '*.deb' -o -name '*.zip' \) -exec cp {} rilis/ \;
+          ls -la rilis
+
+      - name: Lampirkan file dan publikasikan release (hapus status draft)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          draft: false
+          files: rilis/*
+          fail_on_unmatched_files: true

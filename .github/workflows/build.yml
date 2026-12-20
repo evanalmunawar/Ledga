@@ -12,10 +12,12 @@ name: Build Ledga
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
     branches: [main]
   workflow_dispatch: {}
+  # Dipakai oleh release.yml: tag versi tidak lagi memicu build ini langsung,
+  # tetapi lewat Release (draft dulu, publikasi setelah semua build sukses).
+  workflow_call: {}
 
 env:
   # Dinaikkan dari 3.22.2 -- versi itu membawa tooling internal Flutter
@@ -163,15 +165,8 @@ jobs:
             build/app/outputs/flutter-apk/*.apk
           generate_release_notes: false
 
-      # Membuat GitHub Release resmi bertanda versi saat ada tag v* (mis. v0.1.0).
-      - name: Buat GitHub Release resmi (tag versi)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            build/app/outputs/flutter-apk/*.apk
-            build/app/outputs/bundle/release/*.aab
-          generate_release_notes: true
+      # Release resmi bertanda versi (mis. v0.1.0) dibuat oleh release.yml:
+      # draft dulu, dipublikasikan setelah Android dan semua desktop berhasil.
 
   desktop:
     name: Build ${{ matrix.platform }}
