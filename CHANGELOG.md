@@ -4,6 +4,8 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 
 ## [Belum dirilis]
 
+## [0.2.0] - 2026-12-20
+
 ### Ditambahkan
 - Rilis semi-otomatis: workflow "Naikkan Versi" (manual dari tab Actions) menaikkan versi di pubspec.yaml, CHANGELOG.md, dan aplikasi, membuat tag, lalu memanggil workflow Release yang membuat draft, membangun Android, Linux, Windows, dan macOS, dan baru memublikasikan rilis setelah semuanya berhasil; versi aplikasi tampil di layar Pengaturan
 - Lebar konten desktop: halaman yang dibuka dari layar lain tidak lagi dibatasi sendiri-sendiri; seluruh area konten memakai satu batas lebar 1200 (hanya terasa di jendela yang sangat lebar), jadi ukuran form dan detail sama dengan layar utama
