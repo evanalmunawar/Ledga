@@ -1,4 +1,6 @@
 import '../../../core/utils/save_file.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../widgets/detail_widgets.dart';
 import '../../widgets/ledga_controls.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -174,27 +176,38 @@ class _ExportReportScreenState extends ConsumerState<ExportReportScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                IconButton(
-                    onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
+                IconButton.filledTonal(
+                    style: IconButton.styleFrom(
+                        backgroundColor:
+                            Theme.of(context).colorScheme.surfaceContainer),
+                    onPressed: () => _shift(-1),
+                    icon: const Icon(Icons.chevron_left_rounded)),
                 Text(_label, style: Theme.of(context).textTheme.titleMedium),
-                IconButton(
-                    onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
+                IconButton.filledTonal(
+                    style: IconButton.styleFrom(
+                        backgroundColor:
+                            Theme.of(context).colorScheme.surfaceContainer),
+                    onPressed: () => _shift(1),
+                    icon: const Icon(Icons.chevron_right_rounded)),
               ],
             )
           else
             const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                children: [
-                  _line('Jumlah transaksi', '${rows.length}'),
-                  _line('Pemasukan', CurrencyFormatter.format(summary.income)),
-                  _line('Pengeluaran', CurrencyFormatter.format(summary.expense)),
-                  _line('Selisih', CurrencyFormatter.format(summary.net), bold: true),
-                ],
-              ),
-            ),
+          InfoPanel(
+            children: [
+              InfoRow(label: 'Jumlah transaksi', value: '${rows.length}'),
+              InfoRow(
+                  label: 'Pemasukan',
+                  value: CurrencyFormatter.format(summary.income),
+                  valueColor: context.ledga.income),
+              InfoRow(
+                  label: 'Pengeluaran',
+                  value: CurrencyFormatter.format(summary.expense),
+                  valueColor: context.ledga.expense),
+              InfoRow(
+                  label: 'Selisih',
+                  value: CurrencyFormatter.format(summary.net)),
+            ],
           ),
           const SizedBox(height: 16),
           SegmentedButton<bool>(
@@ -261,20 +274,6 @@ class _ExportReportScreenState extends ConsumerState<ExportReportScreen> {
             'yang kamu pilih dan tidak dikirim ke mana pun.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _line(String label, String value, {bool bold = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label),
-          Text(value,
-              style: TextStyle(fontWeight: bold ? FontWeight.w700 : FontWeight.w500)),
         ],
       ),
     );

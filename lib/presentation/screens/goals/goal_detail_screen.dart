@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/detail_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -142,25 +143,10 @@ class GoalDetailScreen extends ConsumerWidget {
         deadline.isBefore(DateUtils.dateOnly(now));
     final perMonth =
         monthlyNeeded(remaining: p.remaining, deadline: deadline, now: now);
-    final color = p.reached
-        ? context.ledga.income
-        : Theme.of(context).colorScheme.primary;
     final fmt = DateFormat('d MMM yyyy', 'id_ID');
 
-    Widget row(String label, String value, {Color? valueColor}) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(label),
-              Flexible(
-                child: Text(value,
-                    textAlign: TextAlign.end,
-                    style: TextStyle(color: valueColor, fontWeight: FontWeight.w500)),
-              ),
-            ],
-          ),
-        );
+    Widget row(String label, String value, {Color? valueColor}) =>
+        InfoRow(label: label, value: value, valueColor: valueColor);
 
     return Scaffold(
       appBar: AppBar(
@@ -193,34 +179,16 @@ class GoalDetailScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(p.reached ? 'Target tercapai' : 'Terkumpul',
-                    style: TextStyle(color: color, fontSize: 12)),
-                Text(CurrencyFormatter.format(saved),
-                    style: TextStyle(
-                        color: color, fontSize: 26, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 12),
-                LinearProgressIndicator(
-                    value: p.ratio,
-                    color: color,
-                    minHeight: 8,
-                    borderRadius: BorderRadius.circular(4)),
-                const SizedBox(height: 6),
-                Text(
-                    '${(p.ratio * 100).floor()}% dari ${CurrencyFormatter.format(p.target)}',
-                    style: const TextStyle(fontSize: 12)),
-              ],
-            ),
+          DetailHeroCard(
+            color: context.ledga.hero,
+            label: p.reached ? 'Target tercapai' : 'Terkumpul',
+            value: CurrencyFormatter.format(saved),
+            progress: p.ratio,
+            caption:
+                '${(p.ratio * 100).floor()}% dari ${CurrencyFormatter.format(p.target)}',
           ),
           const SizedBox(height: 16),
+          InfoPanel(children: [
           row('Target', CurrencyFormatter.format(p.target)),
           if (!p.reached) row('Sisa', CurrencyFormatter.format(p.remaining)),
           if (deadline != null)
@@ -234,6 +202,7 @@ class GoalDetailScreen extends ConsumerWidget {
                   ? 'Setoran manual'
                   : 'Saldo ${goalAccountLabel(linked, allAccounts)}'),
           if (goal.note.isNotEmpty) row('Catatan', goal.note),
+          ]),
           const SizedBox(height: 16),
           if (linked == null) ...[
             Row(
@@ -256,15 +225,16 @@ class GoalDetailScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Text('Riwayat setoran', style: Theme.of(context).textTheme.titleSmall),
+            const DetailSectionTitle('Riwayat setoran'),
+            InfoPanel(children: [
             if (contributions.isEmpty)
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
+                padding: EdgeInsets.all(18),
                 child: Text('Belum ada setoran.'),
               ),
             for (final c in contributions)
               ListTile(
-                contentPadding: EdgeInsets.zero,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 18),
                 title: Text(
                   '${c.amount >= 0 ? '+' : '-'}${CurrencyFormatter.format(c.amount.abs())}',
                   style: TextStyle(
@@ -287,6 +257,7 @@ class GoalDetailScreen extends ConsumerWidget {
                   },
                 ),
               ),
+            ]),
           ] else
             const Text(
               'Progres mengikuti saldo akun yang ditautkan, jadi menabung '

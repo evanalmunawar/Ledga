@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import '../../widgets/detail_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -20,24 +21,12 @@ class NetWorthScreen extends ConsumerWidget {
     final change = netWorthChange(points);
     final needsRate = ref.watch(totalBalanceNeedsExchangeRateProvider);
 
-    Widget row(String label, double value, {Color? color, bool bold = false}) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label),
-            Text(
-              CurrencyFormatter.format(value),
-              style: TextStyle(
-                color: color,
-                fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
+    Widget row(String label, double value, {Color? color, bool bold = false}) =>
+        InfoRow(
+          label: label,
+          value: CurrencyFormatter.format(value),
+          valueColor: color,
+        );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Kekayaan Bersih')),
@@ -102,21 +91,21 @@ class NetWorthScreen extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: 20),
-          Text('Aset', style: Theme.of(context).textTheme.titleSmall),
-          row('Dompet & kas', nw.wallets),
-          row('Investasi', nw.investments),
-          row('Piutang (belum dikembalikan)', nw.receivables),
-          const Divider(),
-          row('Total aset', nw.assets, bold: true, color: context.ledga.income),
-          const SizedBox(height: 16),
-          Text('Kewajiban', style: Theme.of(context).textTheme.titleSmall),
-          row('Utang (sisa)', nw.debts),
-          const Divider(),
-          row('Total kewajiban', nw.debts,
-              bold: true, color: context.ledga.expense),
-          const SizedBox(height: 24),
-          Text('Tren', style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 12),
+          const DetailSectionTitle('Aset'),
+          InfoPanel(children: [
+            row('Dompet & kas', nw.wallets),
+            row('Investasi', nw.investments),
+            row('Piutang (belum dikembalikan)', nw.receivables),
+            row('Total aset', nw.assets,
+                bold: true, color: context.ledga.income),
+          ]),
+          const DetailSectionTitle('Kewajiban'),
+          InfoPanel(children: [
+            row('Utang (sisa)', nw.debts),
+            row('Total kewajiban', nw.debts,
+                bold: true, color: context.ledga.expense),
+          ]),
+          const DetailSectionTitle('Tren'),
           if (points.length < 2)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 24),

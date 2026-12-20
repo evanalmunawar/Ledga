@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/detail_widgets.dart';
 import '../../widgets/ledga_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -46,26 +47,13 @@ class DebtDetailScreen extends ConsumerWidget {
     final paid = payments.fold<double>(0, (sum, p) => sum + p.amount);
     final s = summaryForDebt(debt, paid);
     final mine = debt.direction == 'owed_by_me';
-    final color = mine ? context.ledga.expense : context.ledga.income;
     final fmt = DateFormat('d MMM yyyy', 'id_ID');
     final today = DateUtils.dateOnly(DateTime.now());
     final next = debt.kind == 'formal' ? s.nextDueDate(debt.startDate) : debt.dueDate;
     final overdue = !s.isSettled && next != null && next.isBefore(today);
 
-    Widget row(String label, String value, {Color? valueColor}) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(label),
-              Flexible(
-                child: Text(value,
-                    textAlign: TextAlign.end,
-                    style: TextStyle(color: valueColor, fontWeight: FontWeight.w500)),
-              ),
-            ],
-          ),
-        );
+    Widget row(String label, String value, {Color? valueColor}) =>
+        InfoRow(label: label, value: value, valueColor: valueColor);
 
     return Scaffold(
       appBar: AppBar(
@@ -91,34 +79,20 @@ class DebtDetailScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(s.isSettled ? 'Lunas' : (mine ? 'Sisa utang' : 'Belum dibayar ke saya'),
-                    style: TextStyle(color: color, fontSize: 12)),
-                Text(
-                  CurrencyFormatter.format(s.isSettled ? s.totalPayable : s.remaining),
-                  style: TextStyle(
-                      color: color, fontSize: 26, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 12),
-                LinearProgressIndicator(
-                    value: s.progress, color: color, minHeight: 8,
-                    borderRadius: BorderRadius.circular(4)),
-                const SizedBox(height: 6),
-                Text(
-                    'Terbayar ${CurrencyFormatter.format(s.paid)} dari ${CurrencyFormatter.format(s.totalPayable)}',
-                    style: const TextStyle(fontSize: 12)),
-              ],
-            ),
+          DetailHeroCard(
+            color: DetailHeroCard.colorForType(
+                context, mine ? 'expense' : 'income'),
+            label: s.isSettled
+                ? 'Lunas'
+                : (mine ? 'Sisa utang' : 'Belum dibayar ke saya'),
+            value: CurrencyFormatter.format(
+                s.isSettled ? s.totalPayable : s.remaining),
+            progress: s.progress,
+            caption:
+                'Terbayar ${CurrencyFormatter.format(s.paid)} dari ${CurrencyFormatter.format(s.totalPayable)}',
           ),
           const SizedBox(height: 16),
+          InfoPanel(children: [
           row('Jenis', debt.kind == 'formal' ? 'Bank / pinjol' : 'Pribadi'),
           row('Pokok', CurrencyFormatter.format(s.principal)),
           if (debt.kind == 'formal') ...[
@@ -136,6 +110,7 @@ class DebtDetailScreen extends ConsumerWidget {
                 '${fmt.format(next)}${overdue ? ' (lewat)' : ''}',
                 valueColor: overdue ? context.ledga.expense : null),
           if (debt.note.isNotEmpty) row('Catatan', debt.note),
+          ]),
           const SizedBox(height: 16),
           if (!s.isSettled)
             FilledButton.icon(
@@ -149,15 +124,16 @@ class DebtDetailScreen extends ConsumerWidget {
               ),
             ),
           const SizedBox(height: 16),
-          Text('Riwayat pembayaran', style: Theme.of(context).textTheme.titleSmall),
+          const DetailSectionTitle('Riwayat pembayaran'),
+          InfoPanel(children: [
           if (payments.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
+              padding: EdgeInsets.all(18),
               child: Text('Belum ada pembayaran.'),
             ),
           for (final p in payments)
             ListTile(
-              contentPadding: EdgeInsets.zero,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 18),
               title: Text(CurrencyFormatter.format(p.amount)),
               subtitle: Text(
                   '${fmt.format(p.date)}${p.note.isEmpty ? '' : ' • ${p.note}'}'),
@@ -173,6 +149,7 @@ class DebtDetailScreen extends ConsumerWidget {
                 },
               ),
             ),
+          ]),
         ],
       ),
     );

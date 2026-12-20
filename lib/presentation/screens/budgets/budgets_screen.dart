@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../widgets/ledga_tile.dart';
+import '../../../core/theme/ledga_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -64,12 +66,37 @@ class BudgetsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Anggaran')),
       body: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Text(
-              'Opsional. Ketuk kategori untuk memasang batas per bulan; '
-              'kategori tanpa anggaran tidak dibatasi.',
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Theme.of(context)
+                    .colorScheme
+                    .primaryContainer
+                    .withOpacity(0.6),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Row(
+                children: [
+                  LedgaTile(
+                    markup: LedgaIcons.info,
+                    colors: TileColors.primary(context),
+                    size: 40,
+                    radius: 14,
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      'Opsional. Ketuk kategori untuk memasang batas per bulan; '
+                      'kategori tanpa anggaran tidak dibatasi.',
+                      style: TextStyle(fontSize: 13, height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           for (final c in categories)

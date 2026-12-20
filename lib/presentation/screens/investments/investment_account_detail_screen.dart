@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/detail_widgets.dart';
 import '../../widgets/ledga_tile.dart';
 import '../../../core/theme/ledga_icons.dart';
 import 'package:flutter/services.dart';
@@ -83,31 +84,25 @@ class InvestmentAccountDetailScreen extends ConsumerWidget {
                 account.rdnAccountNumber.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (account.accountHolderName.isNotEmpty)
-                          _DetailRow(
-                            label: 'Pemilik',
-                            value: account.accountHolderName,
-                            copyable: true,
-                          ),
-                        if (account.providerName.isNotEmpty)
-                          _DetailRow(label: 'Penyedia', value: account.providerName),
-                        if (account.rdnBankName.isNotEmpty)
-                          _DetailRow(label: 'Bank RDN', value: account.rdnBankName),
-                        if (account.rdnAccountNumber.isNotEmpty)
-                          _DetailRow(
-                            label: 'No. Rekening',
-                            value: account.rdnAccountNumber,
-                            copyable: true,
-                          ),
-                      ],
-                    ),
-                  ),
+                child: InfoPanel(
+                  children: [
+                    if (account.accountHolderName.isNotEmpty)
+                      InfoRow(
+                        label: 'Pemilik',
+                        value: account.accountHolderName,
+                        copyable: true,
+                      ),
+                    if (account.providerName.isNotEmpty)
+                      InfoRow(label: 'Penyedia', value: account.providerName),
+                    if (account.rdnBankName.isNotEmpty)
+                      InfoRow(label: 'Bank RDN', value: account.rdnBankName),
+                    if (account.rdnAccountNumber.isNotEmpty)
+                      InfoRow(
+                        label: 'No. Rekening',
+                        value: account.rdnAccountNumber,
+                        copyable: true,
+                      ),
+                  ],
                 ),
               ),
             Expanded(
@@ -117,28 +112,10 @@ class InvestmentAccountDetailScreen extends ConsumerWidget {
                     padding: const EdgeInsets.all(16),
                     children: [
                       if (holdings.isEmpty)
-                        Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(32),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.inventory_2_outlined,
-                                  size: 48,
-                                  color: Theme.of(context).colorScheme.outline,
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'Belum ada aset di akun ini.\nTekan tombol + untuk mencatat pembelian pertama.',
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                        color: Theme.of(context).colorScheme.outline,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        const LedgaEmptyState(
+                          markup: LedgaIcons.trend,
+                          message:
+                              'Belum ada aset di akun ini.\nTekan tombol + untuk mencatat pembelian pertama.',
                         )
                       else
                         ...holdings.map((holding) => Padding(
@@ -284,46 +261,3 @@ class _CashFlowHistory extends ConsumerWidget {
   }
 }
 
-class _DetailRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final bool copyable;
-
-  const _DetailRow({required this.label, required this.value, this.copyable = false});
-
-  Future<void> _copyToClipboard(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: value));
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Disalin ke clipboard'), duration: Duration(seconds: 1)),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 100,
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
-            ),
-          ),
-          Expanded(child: Text(value)),
-          if (copyable)
-            IconButton(
-              icon: const Icon(Icons.copy, size: 18),
-              visualDensity: VisualDensity.compact,
-              onPressed: () => _copyToClipboard(context),
-            ),
-        ],
-      ),
-    );
-  }
-}

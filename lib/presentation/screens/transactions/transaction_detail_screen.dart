@@ -4,13 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/database/app_database.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/icon_mapper.dart';
 import '../../../data/repositories/transaction_detail_repository.dart';
 import '../../providers/data_providers.dart';
 import '../../providers/repository_providers.dart';
+import '../../widgets/detail_widgets.dart';
+import '../../widgets/ledga_tile.dart';
 import '../../widgets/receipt_section.dart';
+import '../../../core/theme/ledga_icons.dart';
 import 'add_transaction_sheet.dart';
 
 /// Rincian satu transaksi, mirip struk. Hanya field yang terisi yang tampil.
@@ -84,11 +86,6 @@ class TransactionDetailScreen extends ConsumerWidget {
     final currency = account?.currency ?? 'IDR';
     final isExpense = tx.type == 'expense';
     final isIncome = tx.type == 'income';
-    final color = isExpense
-        ? context.ledga.expense
-        : isIncome
-            ? context.ledga.income
-            : context.ledga.lilac;
     final title = detail?.title ??
         category?.name ??
         (tx.type == 'transfer' ? 'Transfer' : 'Transaksi');
@@ -149,65 +146,28 @@ class TransactionDetailScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(20),
         children: [
           ReceiptSection(txId: tx.id),
-          Center(
-            child: CircleAvatar(
-              radius: 28,
-              backgroundColor: color.withOpacity(0.15),
-              child: Icon(
-                category != null
-                    ? IconMapper.fromName(category.iconName)
-                    : Icons.swap_horiz,
-                color: color,
-                size: 28,
-              ),
+          DetailHeroCard(
+            color: DetailHeroCard.colorForType(context, tx.type),
+            leading: LedgaTile(
+              markup: category != null
+                  ? IconMapper.markup(category.iconName)
+                  : LedgaIcons.swap,
+              colors: TileColors(Colors.white, Colors.white.withOpacity(0.18)),
+              size: 48,
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(title,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge),
-          if (subtitle != null && subtitle.isNotEmpty)
-            Text(subtitle,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: 8),
-          Text(
-            '${isExpense ? '-' : isIncome ? '+' : ''}${CurrencyFormatter.format(tx.amount, currencyCode: currency)}',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: color, fontSize: 28, fontWeight: FontWeight.w700),
+            label: title,
+            value:
+                '${isExpense ? '-' : isIncome ? '+' : ''}${CurrencyFormatter.format(tx.amount, currencyCode: currency)}',
+            caption: subtitle,
           ),
           const SizedBox(height: 16),
-          const Divider(),
-          for (final r in visible)
-            InkWell(
-              onLongPress: () {
-                Clipboard.setData(ClipboardData(text: r.value!));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('${r.key} disalin')),
-                );
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 4,
-                      child: Text(r.key,
-                          style: TextStyle(
-                              color: Theme.of(context).colorScheme.outline)),
-                    ),
-                    Expanded(
-                      flex: 6,
-                      child: Text(r.value!,
-                          textAlign: TextAlign.end,
-                          style: const TextStyle(fontWeight: FontWeight.w500)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          const SizedBox(height: 8),
+          InfoPanel(
+            children: [
+              for (final r in visible)
+                InfoRow(label: r.key, value: r.value!),
+            ],
+          ),
+          const SizedBox(height: 12),
           Text(
             'Tekan lama pada baris untuk menyalin nilainya.',
             textAlign: TextAlign.center,

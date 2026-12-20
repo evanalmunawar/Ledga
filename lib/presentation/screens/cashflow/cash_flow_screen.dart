@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../widgets/detail_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -146,10 +147,9 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
     }
 
     final result = cash + income - expense - installments - bills;
-    ListTile row(String label, double value) => ListTile(
-          dense: true,
-          title: Text(label),
-          trailing: Text(CurrencyFormatter.format(value, currencyCode: 'IDR')),
+    Widget row(String label, double value) => InfoRow(
+          label: label,
+          value: CurrencyFormatter.format(value, currencyCode: 'IDR'),
         );
 
     return Scaffold(
@@ -157,18 +157,21 @@ class _CashFlowScreenState extends ConsumerState<CashFlowScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Perkiraan akhir bulan',
-              style: Theme.of(context).textTheme.titleMedium),
-          row('Uang saat ini', cash),
-          row('+ Pemasukan berulang', income),
-          row('− Pengeluaran berulang', expense),
-          row('− Cicilan belum dibayar', installments),
-          row('− Tagihan kartu/paylater', bills),
-          const Divider(),
-          row('Sisa', result),
+          DetailHeroCard(
+            color: DetailHeroCard.colorForType(
+                context, result >= 0 ? 'income' : 'expense'),
+            label: 'Perkiraan sisa uang di akhir bulan',
+            value: CurrencyFormatter.format(result, currencyCode: 'IDR'),
+          ),
           const SizedBox(height: 16),
-          Text('Kartu kredit & paylater',
-              style: Theme.of(context).textTheme.titleMedium),
+          InfoPanel(children: [
+            row('Uang saat ini', cash),
+            row('+ Pemasukan berulang', income),
+            row('− Pengeluaran berulang', expense),
+            row('− Cicilan belum dibayar', installments),
+            row('− Tagihan kartu/paylater', bills),
+          ]),
+          const DetailSectionTitle('Kartu kredit & paylater'),
           if (cardIds.isEmpty)
             const Text('Tambahkan dompet bertipe Kartu Kredit atau Paylater.'),
           for (final a in accounts.where((a) => onCard(a) && !a.usesPockets))
