@@ -5,6 +5,7 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 ## [Belum dirilis]
 
 ### Ditambahkan
+- Rilis semi-otomatis: workflow "Naikkan Versi" (manual dari tab Actions) menaikkan versi di pubspec.yaml, CHANGELOG.md, dan aplikasi, membuat tag, lalu memanggil workflow Release yang membuat draft, membangun Android, Linux, Windows, dan macOS, dan baru memublikasikan rilis setelah semuanya berhasil; versi aplikasi tampil di layar Pengaturan
 - Lebar konten desktop: halaman yang dibuka dari layar lain tidak lagi dibatasi sendiri-sendiri; seluruh area konten memakai satu batas lebar 1200 (hanya terasa di jendela yang sangat lebar), jadi ukuran form dan detail sama dengan layar utama
 - Layar detail ikut gaya baru: kartu utama berwarna dengan angka besar dan progres, baris informasi dalam panel membulat (Target, Utang/Piutang, Transaksi, Akun investasi, Kekayaan bersih, Arus kas, Ekspor laporan), kartu anggaran dengan persentase, dan keadaan kosong yang ramah
 - Perbaikan: pilihan (dropdown) kini tampil sesuai yang dipilih di semua layar (sebelumnya bergantung pada setState induk) dan menampilkan "Pilih" bila belum ada pilihan; halaman form/detail dibatasi lebarnya di layar lebar; baris pemilih tanggal dan jam kini berkotak seperti kolom isian

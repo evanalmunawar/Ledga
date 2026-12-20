@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../providers/finance_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/app_version.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ledga_icons.dart';
@@ -375,9 +376,9 @@ class SettingsScreen extends ConsumerWidget {
                         width: 48, height: 48),
                   ),
                   const SizedBox(height: 8),
-                  const Text('Ledga 0.1.0',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                  Text('Ledga $appVersion',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 13)),
                   const SizedBox(height: 2),
                   Text(
                     tr('Catat uangmu, tenang.', 'Track your money, calmly.'),
