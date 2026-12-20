@@ -24,19 +24,6 @@ class LedgaPageTransitionsBuilder extends PageTransitionsBuilder {
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
-    // Halaman yang dibuka dari layar lain (form, detail) dibatasi lebarnya di
-    // layar lebar supaya kolom dan tombol tidak melebar sampai ke tepi.
-    // Layar utama tiap tujuan (route pertama) tetap selebar area konten.
-    final constrain = !route.isFirst && MediaQuery.sizeOf(context).width >= 800;
-    final page = constrain
-        ? Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: child,
-            ),
-          )
-        : child;
     return ScaleTransition(
       scale: Tween<double>(begin: 1, end: 0.97).animate(under),
       child: FadeTransition(
@@ -46,7 +33,7 @@ class LedgaPageTransitionsBuilder extends PageTransitionsBuilder {
             begin: const Offset(0, 0.04),
             end: Offset.zero,
           ).animate(enter),
-          child: page,
+          child: child,
         ),
       ),
     );

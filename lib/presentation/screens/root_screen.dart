@@ -174,7 +174,18 @@ class _RootScreenState extends State<RootScreen> {
                   onGo: _go,
                   onAdd: () => showAddTransactionSheet(context),
                 ),
-                Expanded(child: content),
+                // Seluruh area konten (layar utama maupun halaman yang dibuka)
+                // memakai satu batas lebar, jadi ukurannya selalu sama. Batasnya
+                // hanya berpengaruh di jendela yang sangat lebar.
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1200),
+                      child: content,
+                    ),
+                  ),
+                ),
               ])
             : content,
         // Bar disembunyikan saat keyboard terbuka supaya tidak memakan layar.
