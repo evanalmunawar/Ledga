@@ -409,8 +409,8 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(tr(
-                    'Hanya baca: saldo, transaksi, anggaran, target, utang. Nomor rekening dan nama pemilik tidak pernah dikirim. Bagian data yang dibaca ikut terkirim ke penyedia.',
-                    'Read-only: balances, transactions, budgets, goals, debts. Account numbers and holder names are never sent. The parts it reads are sent to the provider.')),
+                    'Membaca saldo, transaksi, anggaran, target, utang, dan menyiapkan draf yang baru tersimpan setelah kamu menekan Simpan. Nomor rekening dan nama pemilik tidak pernah dikirim. Bagian data yang dibaca ikut terkirim ke penyedia.',
+                    'Reads balances, transactions, budgets, goals, debts, and prepares drafts that are only saved after you press Save. Account numbers and holder names are never sent. The parts it reads are sent to the provider.')),
               ),
             ),
             const SizedBox(height: 24),

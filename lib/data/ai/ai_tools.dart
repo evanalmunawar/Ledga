@@ -40,6 +40,10 @@ String aiToolLabel(String name) {
       return tr('target tabungan', 'savings goals');
     case 'get_debts':
       return tr('utang dan piutang', 'debts and receivables');
+    case 'propose_transactions':
+    case 'propose_budget':
+    case 'propose_goal':
+      return tr('draf perubahan', 'draft changes');
     default:
       return name;
   }

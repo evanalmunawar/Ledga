@@ -7,6 +7,7 @@ import '../../../data/ai/ai_models.dart';
 import '../../providers/ai_providers.dart';
 import '../../widgets/ledga_controls.dart';
 import '../../widgets/ledga_tile.dart';
+import 'ai_proposal_ui.dart';
 import 'ai_settings_screen.dart';
 
 /// Buka panel chat asisten sebagai sheet dari bawah.
@@ -160,12 +161,14 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
                               padding:
                                   const EdgeInsets.fromLTRB(16, 16, 16, 8),
                               children: [
-                                for (final m in chat.messages)
+                                for (final m in chat.messages) ...[
                                   _MessageBubble(
                                     text: m.text,
                                     fromUser: m.role == AiRole.user,
                                     tools: m.tools,
                                   ),
+                                  for (final id in m.proposals) AiProposalCard(proposalId: id),
+                                ],
                                 if (chat.sending) _Typing(status: chat.status),
                                 if (chat.error != null)
                                   _ErrorCard(
@@ -277,8 +280,8 @@ class _EmptyChat extends StatelessWidget {
             tr('Kategori apa yang paling boros bulan ini?',
                 'Which category costs me the most this month?'),
             tr('Bagaimana kondisi anggaranku?', 'How are my budgets doing?'),
-            tr('Utang atau piutang mana yang segera jatuh tempo?',
-                'Which debts are due soon?'),
+            tr('Catat pengeluaran makan siang Rp35.000 hari ini',
+                'Add a lunch expense of Rp35,000 today'),
           ]
         : [
             tr('Jelaskan cara menyusun anggaran 50/30/20',
@@ -299,8 +302,8 @@ class _EmptyChat extends StatelessWidget {
         Text(
           withData
               ? tr(
-                  'Asisten bisa melihat saldo, transaksi, anggaran, target, dan utangmu untuk menjawab. Ia hanya membaca; belum bisa menambah atau mengubah data. Data yang dibaca dikirim ke penyedia AI pilihanmu.',
-                  'The assistant can look at your balances, transactions, budgets, goals, and debts to answer. It only reads; it cannot add or change data yet. Data it reads is sent to your chosen AI provider.')
+                  'Asisten bisa melihat saldo, transaksi, anggaran, target, dan utangmu, dan menyiapkan draf transaksi, anggaran, atau target. Kamu yang meninjau dan menekan Simpan; asisten tidak menyimpan atau menghapus apa pun sendiri. Data yang dibaca dikirim ke penyedia AI pilihanmu.',
+                  'The assistant can look at your balances, transactions, budgets, goals, and debts, and prepare drafts of transactions, budgets, or goals. You review and press Save; it never saves or deletes anything on its own. Data it reads is sent to your chosen AI provider.')
               : tr(
                   'Asisten tidak punya akses ke datamu di Ledga dan hanya menjawab pertanyaan umum soal keuangan.',
                   'The assistant has no access to your data in Ledga and only answers general money questions.'),

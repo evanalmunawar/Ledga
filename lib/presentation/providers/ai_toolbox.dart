@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/utils/currency_converter.dart';
+import '../../data/ai/ai_proposals.dart';
 import '../../data/ai/ai_tools.dart';
+import 'ai_proposal_store.dart';
 import 'data_providers.dart';
 import 'exchange_rate_provider.dart';
 import 'finance_providers.dart';
@@ -15,7 +17,8 @@ import 'repository_providers.dart';
 /// Prinsipnya: hanya mengirim yang dibutuhkan untuk menjawab. Nomor rekening,
 /// nama pemilik, dan data kartu tidak pernah ikut. Angka memakai provider
 /// yang sama dengan layar aplikasi, jadi hasilnya cocok dengan yang terlihat.
-/// Tidak ada alat yang menulis, mengubah, atau menghapus data.
+/// Alat baca hanya membaca. Alat `propose_*` tidak menulis apa pun: ia hanya
+/// membuat draf yang baru tersimpan setelah pengguna menekan Simpan.
 class LedgaToolbox implements AiToolbox {
   LedgaToolbox(this._ref);
 
@@ -148,6 +151,80 @@ class LedgaToolbox implements AiToolbox {
         },
       },
     ),
+    AiToolSpec(
+      name: 'propose_transactions',
+      description: 'Prepare one or more transactions for the user to review. '
+          'NOTHING is saved by this tool: the user sees a card in the chat, '
+          'edits it, and presses Save. Use exact wallet and category names '
+          'from list_accounts / list_categories. At most 80 rows per call; '
+          'call again for more. Amounts are plain positive numbers in the '
+          'wallet currency without thousands separators.',
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'transactions': {
+            'type': 'array',
+            'items': {
+              'type': 'object',
+              'properties': {
+                'date': {
+                  'type': 'string',
+                  'description': 'YYYY-MM-DD',
+                },
+                'type': {
+                  'type': 'string',
+                  'enum': ['expense', 'income', 'transfer'],
+                },
+                'amount': {'type': 'number'},
+                'account': {
+                  'type': 'string',
+                  'description': 'Wallet name (source wallet for transfers).',
+                },
+                'to_account': {
+                  'type': 'string',
+                  'description': 'Destination wallet, transfers only.',
+                },
+                'category': {
+                  'type': 'string',
+                  'description': 'Category name, not for transfers.',
+                },
+                'note': {'type': 'string'},
+              },
+              'required': ['date', 'type', 'amount'],
+            },
+          },
+        },
+        'required': ['transactions'],
+      },
+    ),
+    AiToolSpec(
+      name: 'propose_budget',
+      description: 'Prepare a monthly budget limit for an expense category. '
+          'Nothing is saved until the user confirms the card in the chat.',
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'category': {'type': 'string', 'description': 'Expense category name.'},
+          'amount': {'type': 'number', 'description': 'Monthly limit in IDR.'},
+        },
+        'required': ['category', 'amount'],
+      },
+    ),
+    AiToolSpec(
+      name: 'propose_goal',
+      description: 'Prepare a new savings goal. Nothing is saved until the '
+          'user confirms the card in the chat.',
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'name': {'type': 'string'},
+          'target_amount': {'type': 'number', 'description': 'Target in IDR.'},
+          'deadline': {'type': 'string', 'description': 'YYYY-MM-DD, optional.'},
+          'note': {'type': 'string'},
+        },
+        'required': ['name', 'target_amount'],
+      },
+    ),
   ];
 
   @override
@@ -175,6 +252,12 @@ class LedgaToolbox implements AiToolbox {
           out = _goals();
         case 'get_debts':
           out = _debts(args['include_settled'] == true);
+        case 'propose_transactions':
+          out = await _proposeTransactions(args);
+        case 'propose_budget':
+          out = await _proposeBudget(args);
+        case 'propose_goal':
+          out = await _proposeGoal(args);
         default:
           out = {'error': 'Unknown tool: $name'};
       }
@@ -532,6 +615,200 @@ class LedgaToolbox implements AiToolbox {
       });
     }
     return {'debts': rows};
+  }
+
+  // ---- Draf (tidak menulis ke database) ----
+
+  static const _pendingNote = 'Nothing is saved yet. Tell the user a card is '
+      'waiting in the chat for them to review and press Save. Never say it '
+      'is already saved.';
+
+  Future<Map<String, Object?>> _proposeTransactions(
+      Map<String, dynamic> a) async {
+    final raw = a['transactions'];
+    if (raw is! List || raw.isEmpty) {
+      return {'error': 'transactions must be a non-empty array.'};
+    }
+    if (raw.length > 80) {
+      return {
+        'error': 'Too many rows (${raw.length}). Send at most 80 per call and '
+            'call again for the rest.',
+      };
+    }
+    final wallets = _allAccounts
+        .where((x) => !x.isArchived && !x.usesPockets)
+        .toList();
+    final walletRefs = [for (final w in wallets) AiRef(w.id, w.name)];
+    final expenseRefs = await _categoryRefs('expense');
+    final incomeRefs = await _categoryRefs('income');
+
+    final existing = <String>{
+      for (final tx in _allTransactions)
+        aiDuplicateKey(tx.date, tx.type, tx.amount, tx.accountId),
+    };
+
+    final store = _ref.read(aiProposalStoreProvider.notifier);
+    final proposalId = store.newId();
+    final drafts = <AiTxDraft>[];
+    final skipped = <Map<String, Object?>>[];
+    var duplicates = 0;
+    var needInput = 0;
+
+    for (var i = 0; i < raw.length; i++) {
+      final row = raw[i];
+      if (row is! Map) {
+        skipped.add({'row': i + 1, 'reason': 'not an object'});
+        continue;
+      }
+      final type = '${row['type']}'.trim().toLowerCase();
+      if (type != 'expense' && type != 'income' && type != 'transfer') {
+        skipped.add({'row': i + 1, 'reason': 'type must be expense, income or transfer'});
+        continue;
+      }
+      final date = parseAiDate(row['date']);
+      if (date == null) {
+        skipped.add({'row': i + 1, 'reason': 'date must be a valid YYYY-MM-DD'});
+        continue;
+      }
+      final amount = parseAiAmount(row['amount']);
+      if (amount == null || amount <= 0) {
+        skipped.add({'row': i + 1, 'reason': 'amount must be a positive number'});
+        continue;
+      }
+
+      String? accountId;
+      final accQuery = '${row['account'] ?? ''}'.trim();
+      if (accQuery.isEmpty && walletRefs.length == 1) {
+        accountId = walletRefs.first.id;
+      } else {
+        accountId = aiMatchByName(walletRefs, accQuery).item?.id;
+      }
+      String? toAccountId;
+      String? categoryId;
+      if (type == 'transfer') {
+        toAccountId = aiMatchByName(walletRefs, '${row['to_account'] ?? ''}').item?.id;
+      } else {
+        final refs = type == 'income' ? incomeRefs : expenseRefs;
+        categoryId = aiMatchByName(refs, '${row['category'] ?? ''}').item?.id;
+      }
+
+      final draft = AiTxDraft(
+        key: '$proposalId-$i',
+        date: date,
+        type: type,
+        amount: amount,
+        accountId: accountId,
+        toAccountId: toAccountId,
+        categoryId: categoryId,
+        note: _clip('${row['note'] ?? ''}'),
+      );
+      final dup = accountId != null &&
+          existing.contains(aiDuplicateKey(date, type, amount, accountId));
+      if (dup) duplicates++;
+      if (!draft.valid) needInput++;
+      drafts.add(draft.copyWith(duplicate: dup, include: !dup));
+    }
+
+    if (drafts.isEmpty) {
+      return {'error': 'No valid rows.', 'skipped': skipped};
+    }
+    store.add(AiProposal(
+      id: proposalId,
+      kind: AiProposalKind.transactions,
+      drafts: drafts,
+    ));
+    return {
+      'status': 'pending_user_confirmation',
+      'proposal_id': proposalId,
+      'rows_ready': drafts.length,
+      'rows_possible_duplicates_unchecked': duplicates,
+      'rows_needing_user_input': needInput,
+      if (skipped.isNotEmpty) 'rows_skipped': skipped,
+      'note': _pendingNote,
+    };
+  }
+
+  Future<List<AiRef>> _categoryRefs(String type) async {
+    final repo = _ref.read(categoryRepositoryProvider);
+    return [
+      for (final c in await repo.getCategoriesByType(type)) AiRef(c.id, c.name),
+    ];
+  }
+
+  Future<Map<String, Object?>> _proposeBudget(Map<String, dynamic> a) async {
+    final refs = await _categoryRefs('expense');
+    final match = aiMatchByName(refs, _s(a, 'category'));
+    final category = match.item;
+    if (category == null) {
+      return {
+        'error': match.ambiguous
+            ? 'Category name is ambiguous. Use an exact name from list_categories.'
+            : 'Unknown expense category. Use an exact name from list_categories.',
+      };
+    }
+    final amount = parseAiAmount(a['amount']);
+    if (amount == null || amount <= 0) {
+      return {'error': 'amount must be a positive number.'};
+    }
+    final budgets = _ref.read(budgetsStreamProvider).value ?? const <Budget>[];
+    double? previous;
+    for (final b in budgets) {
+      if (b.categoryId == category.id) previous = b.amount;
+    }
+    final store = _ref.read(aiProposalStoreProvider.notifier);
+    final id = store.newId();
+    store.add(AiProposal(
+      id: id,
+      kind: AiProposalKind.budget,
+      categoryId: category.id,
+      amount: amount,
+      previousAmount: previous,
+    ));
+    return {
+      'status': 'pending_user_confirmation',
+      'proposal_id': id,
+      'category': category.name,
+      'monthly_limit_idr': _round(amount),
+      if (previous != null) 'current_limit_idr': _round(previous),
+      'note': _pendingNote,
+    };
+  }
+
+  Future<Map<String, Object?>> _proposeGoal(Map<String, dynamic> a) async {
+    final name = _s(a, 'name');
+    final target = parseAiAmount(a['target_amount']);
+    if (name == null) return {'error': 'name is required.'};
+    if (target == null || target <= 0) {
+      return {'error': 'target_amount must be a positive number.'};
+    }
+    final deadlineRaw = _s(a, 'deadline');
+    final deadline = parseAiDate(deadlineRaw);
+    if (deadlineRaw != null && deadline == null) {
+      return {'error': 'deadline must be a valid YYYY-MM-DD.'};
+    }
+    final goals = _ref.read(goalsStreamProvider).value ?? const <SavingsGoal>[];
+    final taken = goals.any((g) => g.name.trim().toLowerCase() == name.toLowerCase());
+    if (taken) {
+      return {'error': 'A goal with this name already exists. Pick another name.'};
+    }
+    final store = _ref.read(aiProposalStoreProvider.notifier);
+    final id = store.newId();
+    store.add(AiProposal(
+      id: id,
+      kind: AiProposalKind.goal,
+      name: name.length > 60 ? name.substring(0, 60) : name,
+      amount: target,
+      deadline: deadline,
+      note: _clip(_s(a, 'note') ?? ''),
+    ));
+    return {
+      'status': 'pending_user_confirmation',
+      'proposal_id': id,
+      'name': name,
+      'target_idr': _round(target),
+      if (deadline != null) 'deadline': _date(deadline),
+      'note': _pendingNote,
+    };
   }
 }
 

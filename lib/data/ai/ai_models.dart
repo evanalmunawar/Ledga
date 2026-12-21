@@ -160,5 +160,13 @@ class AiMessage {
   /// Nama data yang dibaca asisten untuk menjawab (hanya untuk balasan).
   final List<String> tools;
 
-  const AiMessage(this.role, this.text, {this.tools = const []});
+  /// Id draf (transaksi, anggaran, target) yang disiapkan di balasan ini.
+  final List<String> proposals;
+
+  const AiMessage(
+    this.role,
+    this.text, {
+    this.tools = const [],
+    this.proposals = const [],
+  });
 }

@@ -6,6 +6,7 @@ import '../../data/ai/ai_key_store.dart';
 import '../../data/ai/ai_models.dart';
 import '../../data/ai/ai_service.dart';
 import '../../data/ai/ai_tools.dart';
+import 'ai_proposal_store.dart';
 import 'ai_toolbox.dart';
 
 /// Pengaturan asisten AI: penyedia, model, alamat, dan status API key.
@@ -182,6 +183,8 @@ class AiChatNotifier extends StateNotifier<AiChatState> {
       while (history.isNotEmpty && history.first.role == AiRole.assistant) {
         history = history.sublist(1);
       }
+      final store = _ref.read(aiProposalStoreProvider.notifier);
+      final startSeq = store.seq;
       final used = <String>[];
       final reply = await AiService.complete(
         config: config,
@@ -202,7 +205,12 @@ class AiChatNotifier extends StateNotifier<AiChatState> {
       state = state.copyWith(
         messages: [
           ...state.messages,
-          AiMessage(AiRole.assistant, reply, tools: used),
+          AiMessage(
+            AiRole.assistant,
+            reply,
+            tools: used,
+            proposals: store.idsSince(startSeq),
+          ),
         ],
         sending: false,
         clearStatus: true,
