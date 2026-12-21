@@ -91,6 +91,8 @@ class LedgaIcons {
   static const minimize = '<path d="M6 12h12"/>';
   static const maximize = '<rect x="6" y="6" width="12" height="12" rx="3"/>';
   static const close = '<path d="M7 7l10 10M17 7L7 17"/>';
+  static const sparkle =
+      '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17v4M17 19h4"/>';
 }
 
 /// Menampilkan salah satu ikon dari [LedgaIcons].

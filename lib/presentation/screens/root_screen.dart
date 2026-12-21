@@ -22,7 +22,12 @@ import 'wallets/wallets_screen.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/ledga_icons.dart';
+import '../widgets/ai_bubble_overlay.dart';
 import '../widgets/window_chrome.dart';
+
+/// Satu pengamat untuk semua Navigator tab: memberi tahu gelembung AI saat
+/// layar dibuka atau ditutup.
+final AiBubbleRouteObserver _bubbleObserver = AiBubbleRouteObserver();
 
 /// Tujuan navigasi utama. Lima yang pertama ada di bar bawah ponsel; di
 /// desktop semuanya ada di sidebar. Setiap tujuan punya navigator sendiri di
@@ -122,6 +127,7 @@ class _RootScreenState extends State<RootScreen> {
       _dest = d;
       _visited.add(d);
     });
+    AiBubbleLayout.instance.poke();
   }
 
   void _onBack() {
@@ -130,9 +136,21 @@ class _RootScreenState extends State<RootScreen> {
       nav.pop();
     } else if (_dest != _Dest.home) {
       setState(() => _dest = _Dest.home);
+      AiBubbleLayout.instance.poke();
     } else if (Platform.isAndroid) {
       SystemNavigator.pop();
     }
+  }
+
+  /// Gelembung asisten AI mengambang di atas konten (di luar bar navigasi
+  /// dan sidebar, jadi tidak pernah menutupinya).
+  Widget _withBubble(Widget child) {
+    return Stack(
+      children: [
+        Positioned.fill(child: child),
+        const Positioned.fill(child: AiBubbleOverlay()),
+      ],
+    );
   }
 
   @override
@@ -144,7 +162,10 @@ class _RootScreenState extends State<RootScreen> {
       children: [
         for (final d in _Dest.values)
           _visited.contains(d)
-              ? _TabNavigator(navKey: _keys[d]!, child: _root(d))
+              ? TabActive(
+                  active: d == _dest,
+                  child: _TabNavigator(navKey: _keys[d]!, child: _root(d)),
+                )
               : const SizedBox.shrink(),
       ],
     );
@@ -178,16 +199,18 @@ class _RootScreenState extends State<RootScreen> {
                 // memakai satu batas lebar, jadi ukurannya selalu sama. Batasnya
                 // hanya berpengaruh di jendela yang sangat lebar.
                 Expanded(
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1200),
-                      child: content,
+                  child: _withBubble(
+                    Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1200),
+                        child: content,
+                      ),
                     ),
                   ),
                 ),
               ])
-            : content,
+            : _withBubble(content),
         // Bar disembunyikan saat keyboard terbuka supaya tidak memakan layar.
         bottomNavigationBar: wide || keyboardOpen
             ? null
@@ -213,6 +236,7 @@ class _TabNavigator extends StatelessWidget {
   Widget build(BuildContext context) {
     return Navigator(
       key: navKey,
+      observers: [_bubbleObserver],
       onGenerateRoute: (settings) => MaterialPageRoute<void>(
         settings: settings,
         builder: (_) => child,

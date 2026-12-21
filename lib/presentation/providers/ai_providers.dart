@@ -1,0 +1,196 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/l10n/l10n.dart';
+import '../../data/ai/ai_key_store.dart';
+import '../../data/ai/ai_models.dart';
+import '../../data/ai/ai_service.dart';
+
+/// Pengaturan asisten AI: penyedia, model, alamat, dan status API key.
+/// API key sendiri tidak pernah disimpan di sini, hanya status "sudah ada".
+class AiConfigNotifier extends StateNotifier<AiConfig> {
+  AiConfigNotifier() : super(const AiConfig()) {
+    _load();
+  }
+
+  static const _pProvider = 'ai_provider';
+  static const _pModel = 'ai_model';
+  static const _pBase = 'ai_base_url';
+  static const _pBubble = 'ai_bubble_visible';
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    var hasKey = false;
+    try {
+      hasKey = await AiKeyStore.exists();
+    } catch (_) {
+      // Penyimpanan aman tidak tersedia (mis. Linux tanpa keyring).
+    }
+    if (!mounted) return;
+    final preset = aiPresetFor(prefs.getString(_pProvider) ?? 'gemini');
+    state = AiConfig(
+      providerId: preset.id,
+      model: prefs.getString(_pModel) ?? preset.defaultModel,
+      baseUrl: prefs.getString(_pBase) ?? '',
+      bubbleVisible: prefs.getBool(_pBubble) ?? true,
+      hasKey: hasKey,
+      loaded: true,
+    );
+  }
+
+  /// Ganti penyedia; model dan alamat kembali ke bawaan penyedia itu.
+  Future<void> setProvider(String id) async {
+    final preset = aiPresetFor(id);
+    state = state.copyWith(
+      providerId: preset.id,
+      model: preset.defaultModel,
+      baseUrl: '',
+    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_pProvider, preset.id);
+    await prefs.setString(_pModel, preset.defaultModel);
+    await prefs.remove(_pBase);
+  }
+
+  Future<void> setModel(String model) async {
+    state = state.copyWith(model: model);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_pModel, model);
+  }
+
+  Future<void> setBaseUrl(String url) async {
+    state = state.copyWith(baseUrl: url);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_pBase, url);
+  }
+
+  Future<void> setBubbleVisible(bool visible) async {
+    state = state.copyWith(bubbleVisible: visible);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_pBubble, visible);
+  }
+
+  /// Simpan atau ganti API key. Melempar bila penyimpanan aman gagal.
+  Future<void> saveKey(String key) async {
+    await AiKeyStore.save(key);
+    if (mounted) state = state.copyWith(hasKey: true);
+  }
+
+  Future<void> deleteKey() async {
+    await AiKeyStore.delete();
+    if (mounted) state = state.copyWith(hasKey: false);
+  }
+}
+
+final aiConfigProvider =
+    StateNotifierProvider<AiConfigNotifier, AiConfig>((ref) {
+  return AiConfigNotifier();
+});
+
+class AiChatState {
+  final List<AiMessage> messages;
+  final bool sending;
+  final String? error;
+
+  const AiChatState({
+    this.messages = const [],
+    this.sending = false,
+    this.error,
+  });
+
+  AiChatState copyWith({
+    List<AiMessage>? messages,
+    bool? sending,
+    String? error,
+    bool clearError = false,
+  }) {
+    return AiChatState(
+      messages: messages ?? this.messages,
+      sending: sending ?? this.sending,
+      error: clearError ? null : (error ?? this.error),
+    );
+  }
+}
+
+/// Percakapan dengan asisten. Hanya hidup di memori: tidak ditulis ke disk
+/// dan hilang saat aplikasi ditutup.
+class AiChatNotifier extends StateNotifier<AiChatState> {
+  AiChatNotifier(this._ref) : super(const AiChatState());
+
+  final Ref _ref;
+
+  /// Naik setiap percakapan dikosongkan, supaya balasan yang datang
+  /// terlambat dari percakapan lama dibuang.
+  int _generation = 0;
+
+  Future<void> send(String text) async {
+    final t = text.trim();
+    if (t.isEmpty || state.sending) return;
+    state = state.copyWith(
+      messages: [...state.messages, AiMessage(AiRole.user, t)],
+      sending: true,
+      clearError: true,
+    );
+    await _request();
+  }
+
+  /// Kirim ulang pesan terakhir setelah gagal.
+  Future<void> retry() async {
+    if (state.sending ||
+        state.messages.isEmpty ||
+        state.messages.last.role != AiRole.user) {
+      return;
+    }
+    state = state.copyWith(sending: true, clearError: true);
+    await _request();
+  }
+
+  void clear() {
+    _generation++;
+    state = const AiChatState();
+  }
+
+  Future<void> _request() async {
+    final gen = _generation;
+    try {
+      final config = _ref.read(aiConfigProvider);
+      final key = await AiKeyStore.read();
+      if (key == null || key.isEmpty) {
+        throw AiException(tr('API key belum diisi.', 'No API key set.'));
+      }
+      // Kirim maksimal 20 pesan terakhir, dimulai dari pesan pengguna.
+      var history = state.messages.length > 20
+          ? state.messages.sublist(state.messages.length - 20)
+          : List<AiMessage>.of(state.messages);
+      while (history.isNotEmpty && history.first.role == AiRole.assistant) {
+        history = history.sublist(1);
+      }
+      final reply = await AiService.complete(
+        config: config,
+        apiKey: key,
+        history: history,
+        system: AiService.systemPrompt(),
+      );
+      if (!mounted || gen != _generation) return;
+      state = state.copyWith(
+        messages: [...state.messages, AiMessage(AiRole.assistant, reply)],
+        sending: false,
+      );
+    } on AiException catch (e) {
+      if (!mounted || gen != _generation) return;
+      state = state.copyWith(sending: false, error: e.message);
+    } catch (_) {
+      if (!mounted || gen != _generation) return;
+      state = state.copyWith(
+        sending: false,
+        error: tr('Terjadi kesalahan tak terduga. Coba lagi.',
+            'Something unexpected went wrong. Try again.'),
+      );
+    }
+  }
+}
+
+final aiChatProvider =
+    StateNotifierProvider<AiChatNotifier, AiChatState>((ref) {
+  return AiChatNotifier(ref);
+});

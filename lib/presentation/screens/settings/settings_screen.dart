@@ -8,11 +8,13 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ledga_icons.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../data/repositories/exchange_rate_repository.dart';
+import '../../providers/ai_providers.dart';
 import '../../providers/app_lock_provider.dart';
 import '../../providers/exchange_rate_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../widgets/ledga_controls.dart';
 import '../../widgets/ledga_tile.dart';
+import '../ai/ai_settings_screen.dart';
 import '../backup/auto_backup_screen.dart';
 import '../backup/backup_screen.dart';
 import '../backup/lan_sync_screen.dart';
@@ -35,6 +37,7 @@ class SettingsScreen extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final exchangeRate = ref.watch(exchangeRateProvider);
     final lock = ref.watch(appLockProvider);
+    final ai = ref.watch(aiConfigProvider);
     final lastBackup = ref.watch(reminderConfigProvider).value?.lastBackupAt;
     final scheme = Theme.of(context).colorScheme;
     final l = context.ledga;
@@ -322,6 +325,32 @@ class SettingsScreen extends ConsumerWidget {
                       'Vehicle tax, property tax, annual filing, etc.'),
                   tone: 2,
                   onTap: () => open(const TaxRemindersScreen()),
+                ),
+              ],
+            ),
+            _Section(
+              title: tr('Asisten AI', 'AI assistant'),
+              tone: TileColors.sun(context).fg,
+              radius: const BorderRadius.only(
+                topLeft: Radius.circular(32),
+                topRight: Radius.circular(12),
+                bottomRight: Radius.circular(32),
+                bottomLeft: Radius.circular(32),
+              ),
+              children: [
+                _SettingsRow(
+                  icon: LedgaIcons.sparkle,
+                  title: tr('Asisten AI', 'AI assistant'),
+                  subtitle: ai.hasKey
+                      ? '${ai.preset.label} · ${ai.model}'
+                      : tr('Pakai API key milikmu sendiri',
+                          'Use your own API key'),
+                  tone: 1,
+                  trailing: _StateBadge(
+                    on: ai.hasKey,
+                    text: ai.hasKey ? tr('Aktif', 'On') : tr('Belum diatur', 'Not set'),
+                  ),
+                  onTap: () => open(const AiSettingsScreen()),
                 ),
               ],
             ),
