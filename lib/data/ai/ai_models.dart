@@ -105,6 +105,9 @@ class AiConfig {
   final String baseUrl;
   final bool bubbleVisible;
 
+  /// Boleh membaca data Ledga (saldo, transaksi, dll.) lewat alat baca-saja.
+  final bool allowData;
+
   /// Apakah API key sudah tersimpan.
   final bool hasKey;
 
@@ -116,6 +119,7 @@ class AiConfig {
     this.model = 'gemini-2.5-flash',
     this.baseUrl = '',
     this.bubbleVisible = true,
+    this.allowData = true,
     this.hasKey = false,
     this.loaded = false,
   });
@@ -131,6 +135,7 @@ class AiConfig {
     String? model,
     String? baseUrl,
     bool? bubbleVisible,
+    bool? allowData,
     bool? hasKey,
     bool? loaded,
   }) {
@@ -139,6 +144,7 @@ class AiConfig {
       model: model ?? this.model,
       baseUrl: baseUrl ?? this.baseUrl,
       bubbleVisible: bubbleVisible ?? this.bubbleVisible,
+      allowData: allowData ?? this.allowData,
       hasKey: hasKey ?? this.hasKey,
       loaded: loaded ?? this.loaded,
     );
@@ -151,5 +157,8 @@ class AiMessage {
   final AiRole role;
   final String text;
 
-  const AiMessage(this.role, this.text);
+  /// Nama data yang dibaca asisten untuk menjawab (hanya untuk balasan).
+  final List<String> tools;
+
+  const AiMessage(this.role, this.text, {this.tools = const []});
 }

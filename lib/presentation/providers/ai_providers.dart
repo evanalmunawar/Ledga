@@ -5,6 +5,8 @@ import '../../core/l10n/l10n.dart';
 import '../../data/ai/ai_key_store.dart';
 import '../../data/ai/ai_models.dart';
 import '../../data/ai/ai_service.dart';
+import '../../data/ai/ai_tools.dart';
+import 'ai_toolbox.dart';
 
 /// Pengaturan asisten AI: penyedia, model, alamat, dan status API key.
 /// API key sendiri tidak pernah disimpan di sini, hanya status "sudah ada".
@@ -17,6 +19,7 @@ class AiConfigNotifier extends StateNotifier<AiConfig> {
   static const _pModel = 'ai_model';
   static const _pBase = 'ai_base_url';
   static const _pBubble = 'ai_bubble_visible';
+  static const _pAllowData = 'ai_allow_data';
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -33,6 +36,7 @@ class AiConfigNotifier extends StateNotifier<AiConfig> {
       model: prefs.getString(_pModel) ?? preset.defaultModel,
       baseUrl: prefs.getString(_pBase) ?? '',
       bubbleVisible: prefs.getBool(_pBubble) ?? true,
+      allowData: prefs.getBool(_pAllowData) ?? true,
       hasKey: hasKey,
       loaded: true,
     );
@@ -70,6 +74,12 @@ class AiConfigNotifier extends StateNotifier<AiConfig> {
     await prefs.setBool(_pBubble, visible);
   }
 
+  Future<void> setAllowData(bool allow) async {
+    state = state.copyWith(allowData: allow);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_pAllowData, allow);
+  }
+
   /// Simpan atau ganti API key. Melempar bila penyimpanan aman gagal.
   Future<void> saveKey(String key) async {
     await AiKeyStore.save(key);
@@ -92,10 +102,14 @@ class AiChatState {
   final bool sending;
   final String? error;
 
+  /// Keterangan singkat saat asisten sedang membaca data, mis. "Membaca anggaran…".
+  final String? status;
+
   const AiChatState({
     this.messages = const [],
     this.sending = false,
     this.error,
+    this.status,
   });
 
   AiChatState copyWith({
@@ -103,11 +117,14 @@ class AiChatState {
     bool? sending,
     String? error,
     bool clearError = false,
+    String? status,
+    bool clearStatus = false,
   }) {
     return AiChatState(
       messages: messages ?? this.messages,
       sending: sending ?? this.sending,
       error: clearError ? null : (error ?? this.error),
+      status: clearStatus ? null : (status ?? this.status),
     );
   }
 }
@@ -165,24 +182,39 @@ class AiChatNotifier extends StateNotifier<AiChatState> {
       while (history.isNotEmpty && history.first.role == AiRole.assistant) {
         history = history.sublist(1);
       }
+      final used = <String>[];
       final reply = await AiService.complete(
         config: config,
         apiKey: key,
         history: history,
-        system: AiService.systemPrompt(),
+        system: AiService.systemPrompt(withData: config.allowData),
+        tools: config.allowData ? _ref.read(aiToolboxProvider) : null,
+        onTool: (name) {
+          if (!mounted || gen != _generation) return;
+          final label = aiToolLabel(name);
+          if (!used.contains(label)) used.add(label);
+          state = state.copyWith(
+            status: tr('Membaca $label…', 'Reading $label…'),
+          );
+        },
       );
       if (!mounted || gen != _generation) return;
       state = state.copyWith(
-        messages: [...state.messages, AiMessage(AiRole.assistant, reply)],
+        messages: [
+          ...state.messages,
+          AiMessage(AiRole.assistant, reply, tools: used),
+        ],
         sending: false,
+        clearStatus: true,
       );
     } on AiException catch (e) {
       if (!mounted || gen != _generation) return;
-      state = state.copyWith(sending: false, error: e.message);
+      state = state.copyWith(sending: false, error: e.message, clearStatus: true);
     } catch (_) {
       if (!mounted || gen != _generation) return;
       state = state.copyWith(
         sending: false,
+        clearStatus: true,
         error: tr('Terjadi kesalahan tak terduga. Coba lagi.',
             'Something unexpected went wrong. Try again.'),
       );

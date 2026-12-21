@@ -151,7 +151,10 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
                   : !config.hasKey
                       ? _NoKey(onSetup: _openSettings)
                       : chat.messages.isEmpty
-                          ? _EmptyChat(onPick: _send)
+                          ? _EmptyChat(
+                              withData: config.allowData,
+                              onPick: _send,
+                            )
                           : ListView(
                               controller: _scroll,
                               padding:
@@ -161,8 +164,9 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
                                   _MessageBubble(
                                     text: m.text,
                                     fromUser: m.role == AiRole.user,
+                                    tools: m.tools,
                                   ),
-                                if (chat.sending) const _Typing(),
+                                if (chat.sending) _Typing(status: chat.status),
                                 if (chat.error != null)
                                   _ErrorCard(
                                     message: chat.error!,
@@ -258,20 +262,32 @@ class _NoKey extends StatelessWidget {
 }
 
 class _EmptyChat extends StatelessWidget {
+  final bool withData;
   final ValueChanged<String> onPick;
 
-  const _EmptyChat({required this.onPick});
+  const _EmptyChat({required this.withData, required this.onPick});
 
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    final ideas = [
-      tr('Jelaskan cara menyusun anggaran 50/30/20',
-          'Explain the 50/30/20 budgeting rule'),
-      tr('Apa itu dana darurat dan berapa idealnya?',
-          'What is an emergency fund and how much is ideal?'),
-      tr('Tips menekan pengeluaran bulanan', 'Tips to cut monthly spending'),
-    ];
+    final ideas = withData
+        ? [
+            tr('Berapa pengeluaranku bulan ini?',
+                'How much did I spend this month?'),
+            tr('Kategori apa yang paling boros bulan ini?',
+                'Which category costs me the most this month?'),
+            tr('Bagaimana kondisi anggaranku?', 'How are my budgets doing?'),
+            tr('Utang atau piutang mana yang segera jatuh tempo?',
+                'Which debts are due soon?'),
+          ]
+        : [
+            tr('Jelaskan cara menyusun anggaran 50/30/20',
+                'Explain the 50/30/20 budgeting rule'),
+            tr('Apa itu dana darurat dan berapa idealnya?',
+                'What is an emergency fund and how much is ideal?'),
+            tr('Tips menekan pengeluaran bulanan',
+                'Tips to cut monthly spending'),
+          ];
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -281,9 +297,13 @@ class _EmptyChat extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          tr(
-              'Untuk saat ini asisten belum bisa membaca atau mengubah data di Ledga. Ia menjawab pertanyaan umum soal keuangan.',
-              'For now the assistant cannot read or change your data in Ledga. It answers general money questions.'),
+          withData
+              ? tr(
+                  'Asisten bisa melihat saldo, transaksi, anggaran, target, dan utangmu untuk menjawab. Ia hanya membaca; belum bisa menambah atau mengubah data. Data yang dibaca dikirim ke penyedia AI pilihanmu.',
+                  'The assistant can look at your balances, transactions, budgets, goals, and debts to answer. It only reads; it cannot add or change data yet. Data it reads is sent to your chosen AI provider.')
+              : tr(
+                  'Asisten tidak punya akses ke datamu di Ledga dan hanya menjawab pertanyaan umum soal keuangan.',
+                  'The assistant has no access to your data in Ledga and only answers general money questions.'),
           style: TextStyle(color: s.onSurfaceVariant, fontSize: 13),
         ),
         const SizedBox(height: 16),
@@ -304,8 +324,13 @@ class _EmptyChat extends StatelessWidget {
 class _MessageBubble extends StatelessWidget {
   final String text;
   final bool fromUser;
+  final List<String> tools;
 
-  const _MessageBubble({required this.text, required this.fromUser});
+  const _MessageBubble({
+    required this.text,
+    required this.fromUser,
+    this.tools = const [],
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -326,13 +351,27 @@ class _MessageBubble extends StatelessWidget {
             bottomRight: Radius.circular(fromUser ? 6 : 20),
           ),
         ),
-        child: SelectableText(
-          text,
-          style: TextStyle(
-            fontSize: 14,
-            height: 1.4,
-            color: fromUser ? s.onPrimaryContainer : s.onSurface,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SelectableText(
+              text,
+              style: TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                color: fromUser ? s.onPrimaryContainer : s.onSurface,
+              ),
+            ),
+            if (!fromUser && tools.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                tr('Data dibaca: ${tools.join(', ')}',
+                    'Data read: ${tools.join(', ')}'),
+                style: TextStyle(fontSize: 11, color: s.onSurfaceVariant),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -340,7 +379,9 @@ class _MessageBubble extends StatelessWidget {
 }
 
 class _Typing extends StatelessWidget {
-  const _Typing();
+  final String? status;
+
+  const _Typing({this.status});
 
   @override
   Widget build(BuildContext context) {
@@ -356,7 +397,7 @@ class _Typing extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Text(
-            tr('Menulis jawaban…', 'Writing a reply…'),
+            status ?? tr('Menulis jawaban…', 'Writing a reply…'),
             style: TextStyle(color: s.onSurfaceVariant, fontSize: 13),
           ),
         ],

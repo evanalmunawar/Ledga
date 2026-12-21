@@ -394,6 +394,25 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                     'The bubble can be dragged and snaps to the screen edge')),
               ),
             ),
+            const SizedBox(height: 12),
+            Container(
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainer,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: SwitchListTile(
+                value: config.allowData,
+                onChanged: (v) => notifier.setAllowData(v),
+                title: Text(
+                  tr('Izinkan asisten membaca data Ledga',
+                      'Let the assistant read Ledga data'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(tr(
+                    'Hanya baca: saldo, transaksi, anggaran, target, utang. Nomor rekening dan nama pemilik tidak pernah dikirim. Bagian data yang dibaca ikut terkirim ke penyedia.',
+                    'Read-only: balances, transactions, budgets, goals, debts. Account numbers and holder names are never sent. The parts it reads are sent to the provider.')),
+              ),
+            ),
             const SizedBox(height: 24),
             Container(
               padding: const EdgeInsets.all(16),
@@ -403,8 +422,8 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               ),
               child: Text(
                 tr(
-                    'Privasi: saat kamu mengirim pesan, isi pesan (dan lampiran nanti) diproses oleh penyedia yang kamu pilih sesuai kebijakan mereka. Tanpa key, tidak ada data yang keluar dari perangkat. Key dan percakapan tidak ikut ekspor, backup, atau sinkron WiFi; percakapan hanya ada di memori dan hilang saat aplikasi ditutup.',
-                    'Privacy: when you send a message, its content (and attachments later) is processed by the provider you chose under their policy. Without a key, no data leaves this device. The key and chats are not part of exports, backups, or WiFi sync; chats live in memory only and vanish when the app closes.'),
+                    'Privasi: saat kamu mengirim pesan, isi pesan dan data Ledga yang dibaca asisten untuk menjawab (bila diizinkan) diproses penyedia yang kamu pilih sesuai kebijakan mereka. Tanpa key, tidak ada data yang keluar dari perangkat. Key dan percakapan tidak ikut ekspor, backup, atau sinkron WiFi; percakapan hanya ada di memori dan hilang saat aplikasi ditutup.',
+                    'Privacy: when you send a message, its content and the Ledga data the assistant reads to answer (if allowed) are processed by the provider you chose under their policy. Without a key, no data leaves this device. The key and chats are not part of exports, backups, or WiFi sync; chats live in memory only and vanish when the app closes.'),
                 style: TextStyle(fontSize: 12, color: l.onSunSoft, height: 1.4),
               ),
             ),
