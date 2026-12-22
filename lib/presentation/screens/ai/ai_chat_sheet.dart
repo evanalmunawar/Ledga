@@ -3,8 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/ledga_icons.dart';
+import 'package:image_picker/image_picker.dart' show ImageSource;
+
 import '../../../data/ai/ai_models.dart';
+import '../../../data/ai/statement_picker.dart';
+import '../../../data/ai/statement_text.dart';
 import '../../providers/ai_providers.dart';
+import '../../providers/app_lock_provider.dart';
 import '../../widgets/ledga_controls.dart';
 import '../../widgets/ledga_tile.dart';
 import 'ai_proposal_ui.dart';
@@ -31,6 +36,9 @@ class AiChatSheet extends ConsumerStatefulWidget {
 class _AiChatSheetState extends ConsumerState<AiChatSheet> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
+  AiAttachment? _attachment;
+  bool _reading = false;
+  String? _attachError;
 
   @override
   void dispose() {
@@ -52,10 +60,72 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
 
   void _send([String? text]) {
     final value = (text ?? _input.text).trim();
-    if (value.isEmpty) return;
+    final attachment = text == null ? _attachment : null;
+    if (value.isEmpty && attachment == null) return;
     _input.clear();
-    ref.read(aiChatProvider.notifier).send(value);
-    setState(() {});
+    ref.read(aiChatProvider.notifier).send(value, attachment: attachment);
+    setState(() {
+      if (attachment != null) _attachment = null;
+      _attachError = null;
+    });
+  }
+
+  Future<void> _attach() async {
+    if (_reading) return;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(tr('File mutasi (CSV, TXT, PDF)',
+                  'Statement file (CSV, TXT, PDF)')),
+              onTap: () => Navigator.of(ctx).pop('file'),
+            ),
+            if (StatementPicker.imagesSupported) ...[
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(tr('Foto atau screenshot dari galeri',
+                    'Photo or screenshot from gallery')),
+                onTap: () => Navigator.of(ctx).pop('gallery'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(tr('Ambil foto', 'Take a photo')),
+                onTap: () => Navigator.of(ctx).pop('camera'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    setState(() {
+      _reading = true;
+      _attachError = null;
+    });
+    try {
+      final lock = ref.read(appLockProvider.notifier);
+      final picked = await lock.runWithoutLock(
+        () => choice == 'file'
+            ? StatementPicker.pickFile()
+            : StatementPicker.pickImage(
+                choice == 'camera' ? ImageSource.camera : ImageSource.gallery),
+      );
+      if (!mounted) return;
+      if (picked != null) setState(() => _attachment = picked);
+    } on AttachmentException catch (e) {
+      if (mounted) setState(() => _attachError = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _attachError =
+            tr('Gagal membaca lampiran.', 'Could not read the attachment.'));
+      }
+    } finally {
+      if (mounted) setState(() => _reading = false);
+    }
   }
 
   void _openSettings() {
@@ -78,7 +148,9 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
     final chat = ref.watch(aiChatProvider);
     final scheme = Theme.of(context).colorScheme;
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final canSend = config.hasKey && !chat.sending && _input.text.trim().isNotEmpty;
+    final canSend = config.hasKey &&
+        !chat.sending &&
+        (_input.text.trim().isNotEmpty || _attachment != null);
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -163,7 +235,7 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
                               children: [
                                 for (final m in chat.messages) ...[
                                   _MessageBubble(
-                                    text: m.text,
+                                    text: m.display ?? m.text,
                                     fromUser: m.role == AiRole.user,
                                     tools: m.tools,
                                   ),
@@ -180,13 +252,39 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
                               ],
                             ),
             ),
+            if (_attachment != null || _reading || _attachError != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: _AttachmentBar(
+                  attachment: _attachment,
+                  reading: _reading,
+                  error: _attachError,
+                  onRemove: () => setState(() {
+                    _attachment = null;
+                    _attachError = null;
+                  }),
+                ),
+              ),
             SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 12, 12),
+                padding: const EdgeInsets.fromLTRB(8, 8, 12, 12),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
+                    IconButton(
+                      tooltip: config.allowData
+                          ? tr('Lampirkan mutasi', 'Attach statement')
+                          : tr('Aktifkan akses data di pengaturan AI untuk melampirkan',
+                              'Enable data access in AI settings to attach'),
+                      onPressed: config.hasKey &&
+                              config.allowData &&
+                              !chat.sending &&
+                              !_reading
+                          ? _attach
+                          : null,
+                      icon: const Icon(Icons.attach_file_rounded),
+                    ),
                     Expanded(
                       child: TextField(
                         controller: _input,
@@ -196,8 +294,10 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
                         textCapitalization: TextCapitalization.sentences,
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
-                          hintText: tr('Tanya atau minta bantuan…',
-                              'Ask or request help…'),
+                          hintText: _attachment != null
+                              ? tr('Instruksi (opsional)', 'Instruction (optional)')
+                              : tr('Tanya atau minta bantuan…',
+                                  'Ask or request help…'),
                         ),
                       ),
                     ),
@@ -213,6 +313,93 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _AttachmentBar extends StatelessWidget {
+  final AiAttachment? attachment;
+  final bool reading;
+  final String? error;
+  final VoidCallback onRemove;
+
+  const _AttachmentBar({
+    required this.attachment,
+    required this.reading,
+    required this.error,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    if (reading) {
+      return Row(
+        children: [
+          const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 10),
+          Text(tr('Membaca lampiran…', 'Reading attachment…'),
+              style: TextStyle(color: s.onSurfaceVariant, fontSize: 13)),
+        ],
+      );
+    }
+    final a = attachment;
+    if (a == null) {
+      return Row(
+        children: [
+          Expanded(
+            child: Text(error ?? '',
+                style: TextStyle(color: s.error, fontSize: 13)),
+          ),
+          IconButton(
+            tooltip: tr('Tutup', 'Dismiss'),
+            onPressed: onRemove,
+            icon: const Icon(Icons.close_rounded, size: 18),
+          ),
+        ],
+      );
+    }
+    final info = [
+      if (a.pages > 0) tr('${a.pages} halaman', '${a.pages} pages'),
+      tr('${a.text.length} karakter', '${a.text.length} characters'),
+      if (a.maskedCount > 0)
+        tr('${a.maskedCount} nomor disamarkan', '${a.maskedCount} numbers masked'),
+      if (a.truncated) tr('terpotong', 'truncated'),
+    ].join(' · ');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+      decoration: BoxDecoration(
+        color: s.surfaceContainer,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.description_outlined, size: 20, color: s.onSurfaceVariant),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(a.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(info,
+                    style: TextStyle(fontSize: 11, color: s.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: tr('Lepas lampiran', 'Remove attachment'),
+            onPressed: onRemove,
+            icon: const Icon(Icons.close_rounded, size: 18),
+          ),
+        ],
       ),
     );
   }
@@ -302,8 +489,8 @@ class _EmptyChat extends StatelessWidget {
         Text(
           withData
               ? tr(
-                  'Asisten bisa melihat saldo, transaksi, anggaran, target, dan utangmu, dan menyiapkan draf transaksi, anggaran, atau target. Kamu yang meninjau dan menekan Simpan; asisten tidak menyimpan atau menghapus apa pun sendiri. Data yang dibaca dikirim ke penyedia AI pilihanmu.',
-                  'The assistant can look at your balances, transactions, budgets, goals, and debts, and prepare drafts of transactions, budgets, or goals. You review and press Save; it never saves or deletes anything on its own. Data it reads is sent to your chosen AI provider.')
+                  'Asisten bisa melihat saldo, transaksi, anggaran, target, dan utangmu, dan menyiapkan draf transaksi, anggaran, atau target. Lampirkan file mutasi (CSV, TXT, PDF) atau foto lewat ikon klip untuk mencatat banyak transaksi sekaligus; teksnya dibaca di perangkat dulu. Kamu yang meninjau dan menekan Simpan; asisten tidak menyimpan atau menghapus apa pun sendiri. Data yang dibaca dikirim ke penyedia AI pilihanmu.',
+                  'The assistant can look at your balances, transactions, budgets, goals, and debts, and prepare drafts of transactions, budgets, or goals. Attach a statement file (CSV, TXT, PDF) or a photo with the clip icon to add many transactions at once; the text is read on your device first. You review and press Save; it never saves or deletes anything on its own. Data it reads is sent to your chosen AI provider.')
               : tr(
                   'Asisten tidak punya akses ke datamu di Ledga dan hanya menjawab pertanyaan umum soal keuangan.',
                   'The assistant has no access to your data in Ledga and only answers general money questions.'),

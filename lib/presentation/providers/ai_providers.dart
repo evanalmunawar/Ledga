@@ -6,6 +6,7 @@ import '../../data/ai/ai_key_store.dart';
 import '../../data/ai/ai_models.dart';
 import '../../data/ai/ai_service.dart';
 import '../../data/ai/ai_tools.dart';
+import '../../data/ai/statement_text.dart';
 import 'ai_proposal_store.dart';
 import 'ai_toolbox.dart';
 
@@ -141,11 +142,23 @@ class AiChatNotifier extends StateNotifier<AiChatState> {
   /// terlambat dari percakapan lama dibuang.
   int _generation = 0;
 
-  Future<void> send(String text) async {
+  Future<void> send(String text, {AiAttachment? attachment}) async {
     final t = text.trim();
-    if (t.isEmpty || state.sending) return;
+    if ((t.isEmpty && attachment == null) || state.sending) return;
+    final AiMessage message;
+    if (attachment == null) {
+      message = AiMessage(AiRole.user, t);
+    } else {
+      final instruction = t.isEmpty ? defaultAttachmentInstruction() : t;
+      message = AiMessage(
+        AiRole.user,
+        composeAttachmentMessage(attachment, instruction),
+        display: '${attachment.name}\n$instruction',
+        stub: attachmentStub(attachment, instruction),
+      );
+    }
     state = state.copyWith(
-      messages: [...state.messages, AiMessage(AiRole.user, t)],
+      messages: [...state.messages, message],
       sending: true,
       clearError: true,
     );
@@ -177,9 +190,24 @@ class AiChatNotifier extends StateNotifier<AiChatState> {
         throw AiException(tr('API key belum diisi.', 'No API key set.'));
       }
       // Kirim maksimal 20 pesan terakhir, dimulai dari pesan pengguna.
-      var history = state.messages.length > 20
-          ? state.messages.sublist(state.messages.length - 20)
-          : List<AiMessage>.of(state.messages);
+      // Lampiran besar hanya dikirim penuh pada pesan pengguna terakhir.
+      final all = state.messages;
+      var lastUser = -1;
+      for (var i = all.length - 1; i >= 0; i--) {
+        if (all[i].role == AiRole.user) {
+          lastUser = i;
+          break;
+        }
+      }
+      var history = <AiMessage>[
+        for (var i = 0; i < all.length; i++)
+          (all[i].stub != null && i != lastUser)
+              ? AiMessage(all[i].role, all[i].stub!)
+              : all[i],
+      ];
+      if (history.length > 20) {
+        history = history.sublist(history.length - 20);
+      }
       while (history.isNotEmpty && history.first.role == AiRole.assistant) {
         history = history.sublist(1);
       }

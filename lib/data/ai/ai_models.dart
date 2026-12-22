@@ -163,10 +163,19 @@ class AiMessage {
   /// Id draf (transaksi, anggaran, target) yang disiapkan di balasan ini.
   final List<String> proposals;
 
+  /// Teks yang ditampilkan di chat bila berbeda dari [text] (mis. pesan
+  /// dengan lampiran besar yang hanya ditampilkan ringkas).
+  final String? display;
+
+  /// Pengganti ringkas [text] untuk giliran-giliran berikutnya.
+  final String? stub;
+
   const AiMessage(
     this.role,
     this.text, {
     this.tools = const [],
     this.proposals = const [],
+    this.display,
+    this.stub,
   });
 }
