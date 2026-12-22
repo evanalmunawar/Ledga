@@ -4,6 +4,9 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 
 ## [Belum dirilis]
 
+### Diubah
+- Android: backup otomatis sistem (Google) dimatikan untuk data Ledga. Untuk memindahkan atau menyelamatkan data, pakai Backup atau Sinkron WiFi di aplikasi
+
 ### Ditambahkan
 - Asisten AI: model dideteksi otomatis dari API key, jadi nama model tidak perlu diketik. Penyedia Gemini, Claude, OpenRouter, dan OpenAI (key `sk-proj-`/`sk-svcacct-`) juga dikenali dari key-nya. Ada tombol "Deteksi model" di Pengaturan > Asisten AI
 - Asisten AI: model cadangan. Pilih beberapa model sesuai urutan; kalau model utama gagal (dihapus, kuota habis, atau penyedia bermasalah), otomatis pindah ke berikutnya, dan daftar model diambil ulang bila sudah tidak tersedia

@@ -1,25 +1,18 @@
 # Ledga
 
-**Ledga** adalah aplikasi pencatat keuangan pribadi yang **100% offline**. Semua data kamu — pemasukan, pengeluaran, dan (segera) investasi — tersimpan sepenuhnya di perangkatmu sendiri. Tidak ada akun, tidak ada server, tidak ada data yang dikirim ke mana pun.
+**Ledga** adalah aplikasi pencatat keuangan pribadi yang **mengutamakan offline**. Semua data kamu — pemasukan, pengeluaran, dan (segera) investasi — tersimpan sepenuhnya di perangkatmu sendiri. Tidak perlu akun dan tidak ada server Ledga. Beberapa fitur memakai jaringan; rinciannya ada di [PRIVACY.md](PRIVACY.md).
 
 [![Build](https://github.com/evanalmunawar/Ledga/actions/workflows/build.yml/badge.svg)](https://github.com/evanalmunawar/Ledga/actions/workflows/build.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 ## Unduh
 
-**[⬇️ Unduh APK terbaru](https://github.com/evanalmunawar/Ledga/releases/download/latest/app-arm64-v8a-release.apk)**
+**[⬇️ Unduh APK rilis terbaru](https://github.com/evanalmunawar/Ledga/releases/latest/download/app-arm64-v8a-release.apk)**
 
-Link di atas selalu mengarah ke build paling baru dari branch `main` — otomatis
-ter-update setiap kali ada perubahan kode, tanpa perlu membuka tab Actions.
-APK ini belum ditandatangani untuk Play Store (tanda tangan debug-ke-release
-dari CI), cocok untuk testing harian.
-
-Untuk melihat semua versi beserta catatan perubahannya, kunjungi halaman
-[Releases](https://github.com/evanalmunawar/Ledga/releases).
-
-> Perangkat kebanyakan memakai arsitektur `arm64-v8a`. Jika APK di atas tidak
-> terpasang, cek halaman [Releases](https://github.com/evanalmunawar/Ledga/releases/tag/latest)
-> untuk varian `armeabi-v7a` atau `x86_64`.
+Untuk arsitektur lain (`armeabi-v7a`, `x86_64`), paket desktop, dan catatan
+perubahan, buka halaman [Releases](https://github.com/evanalmunawar/Ledga/releases/latest).
+Build otomatis dari branch `main` (bisa belum stabil) ada di rilis
+[`latest`](https://github.com/evanalmunawar/Ledga/releases/tag/latest).
 
 ## Fitur
 
@@ -29,7 +22,7 @@ Untuk melihat semua versi beserta catatan perubahannya, kunjungi halaman
 - Manajemen banyak dompet/akun (kas, bank, e-wallet)
 - Mode terang & gelap (mengikuti tema sistem)
 - Dukungan mata uang Rupiah (IDR) dan Dolar AS (USD) dengan kurs manual
-- Database lokal SQLite — tidak butuh koneksi internet sama sekali
+- Database lokal SQLite — pencatatan tidak butuh koneksi internet
 
 ### Direncanakan (fase berikutnya)
 - Tracking investasi: saham, emas, obligasi, reksadana

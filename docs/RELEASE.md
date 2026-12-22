@@ -4,7 +4,7 @@ Build dan penandatanganan (signing) APK dilakukan **sepenuhnya lewat GitHub Acti
 
 ## Secrets yang dibutuhkan
 
-Workflow `.github/workflows/build-android.yml` membutuhkan 4 repository secrets berikut (Settings → Secrets and variables → Actions):
+Workflow `.github/workflows/build.yml` membutuhkan 4 repository secrets berikut (Settings → Secrets and variables → Actions):
 
 | Nama Secret | Isi |
 |---|---|
@@ -27,23 +27,15 @@ base64 -w 0 ledga-release.jks > ledga-release-base64.txt
 
 ## Kapan build berjalan
 
-Workflow `build-android.yml` berjalan otomatis saat:
-- Push ke branch `main` → build APK debug-signed-as-release untuk testing, diunggah sebagai artifact
-- Push tag berawalan `v` (mis. `v0.1.0`) → build APK **dan** App Bundle (`.aab`), lalu otomatis membuat GitHub Release dengan file-file tersebut terlampir
-- Pull request ke `main` → build untuk validasi (tanpa release)
-- Manual lewat tab **Actions** → **Build Android** → **Run workflow**
+`build.yml` berjalan saat push atau pull request ke `main`, manual dari tab
+**Actions**, atau dipanggil oleh `release.yml`. Push ke `main` memperbarui
+prerelease `latest`. APK ditandatangani dengan keystore dari secrets.
 
 ## Cara membuat rilis baru
 
-1. Pastikan `pubspec.yaml` versi sudah dinaikkan (mis. `version: 0.2.0+2`)
-2. Commit dan push ke `main`
-3. Buat tag dan push:
-   ```bash
-   git tag v0.2.0
-   git push origin v0.2.0
-   ```
-4. Buka tab **Actions** di GitHub, tunggu workflow selesai
-5. APK dan App Bundle akan otomatis muncul di halaman **Releases** repo ini
+1. Isi bagian `[Belum dirilis]` di `CHANGELOG.md`, commit, push ke `main`, dan pastikan build hijau.
+2. Buka **Actions** → **Naikkan Versi** → **Run workflow**, pilih `kecil`, `menengah`, atau `besar`.
+3. Workflow menaikkan versi, membuat tag, lalu `release.yml` membuat draft, membangun semua platform, dan memublikasikannya jika semua berhasil.
 
 ## Mengunduh APK hasil build tanpa membuat release
 
