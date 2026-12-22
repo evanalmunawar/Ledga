@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/constants/app_version.dart';
 import '../../core/l10n/l10n.dart';
 import '../../data/update/update_checker.dart';
 import '../../data/update/update_installer.dart';

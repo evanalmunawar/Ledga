@@ -107,7 +107,7 @@ class UpdateReceiver : BroadcastReceiver() {
             ?: return
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-        val manager = context.getSystemService(NotificationManager::class.java)
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val builder = if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(
                 NotificationChannel("update", "Pembaruan", NotificationManager.IMPORTANCE_HIGH)
