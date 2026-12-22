@@ -4,6 +4,11 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 
 ## [Belum dirilis]
 
+### Ditambahkan
+- Asisten AI: model dideteksi otomatis dari API key, jadi nama model tidak perlu diketik. Penyedia Gemini, Claude, OpenRouter, dan OpenAI (key `sk-proj-`/`sk-svcacct-`) juga dikenali dari key-nya. Ada tombol "Deteksi model" di Pengaturan > Asisten AI
+- Asisten AI: model cadangan. Pilih beberapa model sesuai urutan; kalau model utama gagal (dihapus, kuota habis, atau penyedia bermasalah), otomatis pindah ke berikutnya, dan daftar model diambil ulang bila sudah tidak tersedia
+- Asisten AI: buat gambar dari chat. Permintaan otomatis diarahkan ke model gambar bila penyedia punya (misalnya Gemini atau OpenAI; sering butuh akun berbayar). Gambar hanya ada di memori
+
 ## [0.3.0] - 2026-12-22
 
 ### Ditambahkan
