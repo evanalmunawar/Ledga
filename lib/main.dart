@@ -19,6 +19,7 @@ import 'presentation/providers/theme_provider.dart';
 import 'presentation/screens/root_screen.dart';
 import 'presentation/screens/security/app_lock_gate.dart';
 import 'presentation/screens/splash_screen.dart';
+import 'presentation/widgets/update_dialog.dart';
 import 'presentation/widgets/window_chrome.dart';
 
 Future<void> main() async {
@@ -92,6 +93,10 @@ class _AppInitializerState extends ConsumerState<_AppInitializer>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _initFuture = _initialize();
+    // Tawaran pembaruan: sekali tiap aplikasi dibuka, setelah data siap.
+    _initFuture.then((_) {
+      if (mounted && !_onboarding) checkForUpdate(context);
+    });
 
     // Mencatat snapshot kekayaan bersih harian (untuk grafik tren). Hanya
     // dicatat saat semua data sudah selesai dimuat, dan ditunda sebentar

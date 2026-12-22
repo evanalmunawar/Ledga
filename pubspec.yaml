@@ -43,6 +43,9 @@ dependencies:
   # Kurs mata uang otomatis
   http: ^1.2.1
 
+  # Membuka tautan unduhan saat ada pembaruan aplikasi.
+  url_launcher: ^6.3.0
+
   # Ekspor laporan ke PDF (pure Dart, offline).
   pdf: ^3.11.1
 

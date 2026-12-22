@@ -12,6 +12,8 @@ import '../../providers/ai_providers.dart';
 import '../../providers/app_lock_provider.dart';
 import '../../providers/exchange_rate_provider.dart';
 import '../../providers/theme_provider.dart';
+import '../../../data/update/update_checker.dart';
+import '../../widgets/update_dialog.dart';
 import '../../widgets/ledga_controls.dart';
 import '../../widgets/ledga_tile.dart';
 import '../ai/ai_settings_screen.dart';
@@ -395,6 +397,22 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            if (UpdateChecker.enabled)
+              _Section(
+                title: tr('Pembaruan', 'Updates'),
+                tone: TileColors.lilac(context).fg,
+                radius: const BorderRadius.all(Radius.circular(32)),
+                children: [
+                  _SettingsRow(
+                    icon: LedgaIcons.download,
+                    title: tr('Periksa pembaruan', 'Check for updates'),
+                    subtitle: tr('Versi terpasang $appVersion',
+                        'Installed version $appVersion'),
+                    onTap: () => checkForUpdate(context, manual: true),
+                  ),
+                  const _AutoUpdateRow(),
+                ],
+              ),
             const SizedBox(height: 28),
             Center(
               child: Column(
@@ -419,6 +437,43 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _AutoUpdateRow extends StatefulWidget {
+  const _AutoUpdateRow();
+
+  @override
+  State<_AutoUpdateRow> createState() => _AutoUpdateRowState();
+}
+
+class _AutoUpdateRowState extends State<_AutoUpdateRow> {
+  bool _on = true;
+
+  @override
+  void initState() {
+    super.initState();
+    UpdateChecker.autoCheck().then((v) {
+      if (mounted) setState(() => _on = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _SettingsRow(
+      icon: LedgaIcons.bell,
+      title: tr('Periksa otomatis', 'Check automatically'),
+      subtitle: tr('Menghubungi GitHub saat aplikasi dibuka',
+          'Contacts GitHub when the app opens'),
+      tone: 1,
+      trailing: Switch(
+        value: _on,
+        onChanged: (v) {
+          setState(() => _on = v);
+          UpdateChecker.setAutoCheck(v);
+        },
       ),
     );
   }
@@ -634,7 +689,8 @@ class _Section extends StatelessWidget {
     final s = Theme.of(context).colorScheme;
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i++) {
-      if (i > 0 && children[i] is _SettingsRow) {
+      if (i > 0 &&
+          (children[i] is _SettingsRow || children[i] is _AutoUpdateRow)) {
         rows.add(Divider(
           height: 1,
           indent: 76,
