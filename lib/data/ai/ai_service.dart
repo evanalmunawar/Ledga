@@ -12,7 +12,10 @@ import 'ai_tools.dart';
 class AiException implements Exception {
   final String message;
 
-  const AiException(this.message);
+  /// Model tidak ditemukan (mungkin sudah dihapus penyedia).
+  final bool modelGone;
+
+  const AiException(this.message, {this.modelGone = false});
 
   @override
   String toString() => message;
@@ -176,12 +179,13 @@ class AiService {
     ];
     var useTools = tools != null;
     for (var step = 0; step < _maxSteps; step++) {
-      var res = await _post(
-          uri, headers, _openAiBody(config, msgs, useTools ? tools : null), client);
+      var res = await _postModels(config, uri, headers,
+          _openAiBody(config, msgs, useTools ? tools : null), client);
       if (useTools && step == 0 && (res.statusCode == 400 || res.statusCode == 422)) {
         // Model atau penyedia ini tidak mendukung alat: coba lagi tanpa alat.
         useTools = false;
-        res = await _post(uri, headers, _openAiBody(config, msgs, null), client);
+        res = await _postModels(
+            config, uri, headers, _openAiBody(config, msgs, null), client);
       }
       _check(res);
       final message = _openAiMessage(res);
@@ -281,7 +285,8 @@ class AiService {
     };
     final msgs = <Map<String, Object?>>[...messages];
     for (var step = 0; step < _maxSteps; step++) {
-      final res = await _post(
+      final res = await _postModels(
+        config,
         uri,
         headers,
         {
@@ -391,6 +396,31 @@ class AiService {
         'The API address must start with https:// so the key is never sent unencrypted.'));
   }
 
+  /// Coba model utama lalu cadangan. Hanya permintaan yang gagal yang diulang,
+  /// jadi alat yang sudah dijalankan tidak terulang.
+  static Future<http.Response> _postModels(
+    AiConfig config,
+    Uri uri,
+    Map<String, String> headers,
+    Map<String, Object?> body,
+    http.Client? client,
+  ) async {
+    final models = <String>{config.model.trim(), ...config.fallbacks}.toList();
+    for (var i = 0;; i++) {
+      final last = i == models.length - 1;
+      try {
+        final res = await _post(
+            uri, headers, {...body, 'model': models[i]}, client);
+        final c = res.statusCode;
+        final retry = c == 403 || c == 404 || c == 429 || c >= 500 ||
+            (c == 400 && _errorDetail(res).toLowerCase().contains('model'));
+        if (!retry || last) return res;
+      } on AiException {
+        if (last) rethrow;
+      }
+    }
+  }
+
   static Future<http.Response> _post(
     Uri uri,
     Map<String, String> headers,
@@ -436,7 +466,8 @@ class AiService {
       msg = tr('Permintaan ditolak (kode $code).', 'Request rejected (code $code).');
     }
     final detail = _errorDetail(res);
-    throw AiException(detail.isEmpty ? msg : '$msg\n$detail');
+    throw AiException(detail.isEmpty ? msg : '$msg\n$detail',
+        modelGone: code == 404);
   }
 
   static String _errorDetail(http.Response res) {

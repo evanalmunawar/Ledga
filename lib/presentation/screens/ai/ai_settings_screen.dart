@@ -213,13 +213,49 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            TextField(
-              controller: _model,
-              autocorrect: false,
-              enableSuggestions: false,
-              onChanged: (v) => notifier.setModel(v.trim()),
-              decoration: InputDecoration(labelText: tr('Model', 'Model')),
-            ),
+            if (config.available.isEmpty)
+              TextField(
+                controller: _model,
+                autocorrect: false,
+                enableSuggestions: false,
+                onChanged: (v) => notifier.setModel(v.trim()),
+                decoration: const InputDecoration(labelText: 'Model'),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final m in <String>{
+                    config.model,
+                    ...config.fallbacks,
+                    ...config.available.take(12),
+                  })
+                    Builder(builder: (context) {
+                      final chain = [config.model, ...config.fallbacks];
+                      final i = chain.indexOf(m);
+                      return FilterChip(
+                        label: Text(i < 0 ? m : '${i + 1}. $m'),
+                        selected: i >= 0,
+                        onSelected: (on) => notifier.setChain(on
+                            ? [...chain, m]
+                            : chain.where((x) => x != m).toList()),
+                      );
+                    }),
+                ],
+              ),
+            if (config.hasKey)
+              TextButton.icon(
+                onPressed: () async {
+                  final ok = await notifier.refreshModels();
+                  _snack(ok
+                      ? tr('Daftar model diperbarui.', 'Model list updated.')
+                      : tr('Daftar model tidak bisa diambil.',
+                          'Could not fetch the model list.'));
+                },
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(tr('Deteksi model', 'Detect models')),
+              ),
             if (preset.customUrl) ...[
               const SizedBox(height: 12),
               TextField(
@@ -235,14 +271,10 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
-              child: Text(
-                tr('Nama model sering berganti; ubah kolom Model bila perlu.',
-                    'Model names change often; edit the Model field if needed.'),
-                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
-              ),
+            Text(
+              tr('Nomor 1 model utama, sisanya cadangan sesuai urutan.',
+                  'Number 1 is the main model, the rest are fallbacks in order.'),
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
             ),
             const SizedBox(height: 24),
             const _Label('API key'),

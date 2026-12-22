@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/l10n/l10n.dart';
+import '../../data/ai/ai_catalog.dart';
 import '../../data/ai/ai_key_store.dart';
 import '../../data/ai/ai_models.dart';
 import '../../data/ai/ai_service.dart';
@@ -23,6 +24,39 @@ class AiConfigNotifier extends StateNotifier<AiConfig> {
   static const _pBubble = 'ai_bubble_visible';
   static const _pAllowData = 'ai_allow_data';
 
+  static const _pFallbacks = 'ai_fallbacks';
+  static const _pAvailable = 'ai_available';
+
+  /// Urutan model pilihan: yang pertama utama, sisanya cadangan.
+  Future<void> setChain(List<String> chain) async {
+    if (chain.isEmpty) return;
+    state = state.copyWith(model: chain.first, fallbacks: chain.sublist(1));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_pModel, chain.first);
+    await prefs.setStringList(_pFallbacks, chain.sublist(1));
+  }
+
+  /// Ambil ulang daftar model. Pilihan yang masih ada dipertahankan; kalau
+  /// semua sudah hilang, dipilih otomatis.
+  Future<bool> refreshModels() async {
+    try {
+      final key = await AiKeyStore.read();
+      if (key == null || key.isEmpty) return false;
+      final models = await fetchAiModels(state, key);
+      if (models.isEmpty || !mounted) return false;
+      final kept = [state.model, ...state.fallbacks]
+          .where(models.contains)
+          .toList();
+      state = state.copyWith(available: models);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_pAvailable, models);
+      await setChain(kept.isEmpty ? models.take(3).toList() : kept);
+      return true;
+    } catch (_) {
+      return false; // Offline atau penyedia tidak punya daftar model.
+    }
+  }
+
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     var hasKey = false;
@@ -36,6 +70,8 @@ class AiConfigNotifier extends StateNotifier<AiConfig> {
     state = AiConfig(
       providerId: preset.id,
       model: prefs.getString(_pModel) ?? preset.defaultModel,
+      fallbacks: prefs.getStringList(_pFallbacks) ?? const [],
+      available: prefs.getStringList(_pAvailable) ?? const [],
       baseUrl: prefs.getString(_pBase) ?? '',
       bubbleVisible: prefs.getBool(_pBubble) ?? true,
       allowData: prefs.getBool(_pAllowData) ?? true,
@@ -51,11 +87,15 @@ class AiConfigNotifier extends StateNotifier<AiConfig> {
       providerId: preset.id,
       model: preset.defaultModel,
       baseUrl: '',
+      fallbacks: const [],
+      available: const [],
     );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_pProvider, preset.id);
     await prefs.setString(_pModel, preset.defaultModel);
     await prefs.remove(_pBase);
+    await prefs.remove(_pFallbacks);
+    await prefs.remove(_pAvailable);
   }
 
   Future<void> setModel(String model) async {
@@ -84,8 +124,15 @@ class AiConfigNotifier extends StateNotifier<AiConfig> {
 
   /// Simpan atau ganti API key. Melempar bila penyimpanan aman gagal.
   Future<void> saveKey(String key) async {
+    final found = detectAiProvider(key);
+    if (found != null &&
+        found != state.providerId &&
+        !state.preset.customUrl) {
+      await setProvider(found);
+    }
     await AiKeyStore.save(key);
     if (mounted) state = state.copyWith(hasKey: true);
+    await refreshModels();
   }
 
   Future<void> deleteKey() async {
@@ -181,7 +228,7 @@ class AiChatNotifier extends StateNotifier<AiChatState> {
     state = const AiChatState();
   }
 
-  Future<void> _request() async {
+  Future<void> _request({bool refreshed = false}) async {
     final gen = _generation;
     try {
       final config = _ref.read(aiConfigProvider);
@@ -245,6 +292,12 @@ class AiChatNotifier extends StateNotifier<AiChatState> {
       );
     } on AiException catch (e) {
       if (!mounted || gen != _generation) return;
+      // Model sudah dihapus penyedia: ambil daftar baru lalu coba sekali lagi.
+      if (e.modelGone &&
+          !refreshed &&
+          await _ref.read(aiConfigProvider.notifier).refreshModels()) {
+        return _request(refreshed: true);
+      }
       state = state.copyWith(sending: false, error: e.message, clearStatus: true);
     } catch (_) {
       if (!mounted || gen != _generation) return;

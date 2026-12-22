@@ -102,6 +102,12 @@ AiProviderPreset aiPresetFor(String id) {
 class AiConfig {
   final String providerId;
   final String model;
+
+  /// Model cadangan, dicoba berurutan bila [model] gagal.
+  final List<String> fallbacks;
+
+  /// Daftar model hasil deteksi dari penyedia.
+  final List<String> available;
   final String baseUrl;
   final bool bubbleVisible;
 
@@ -117,6 +123,8 @@ class AiConfig {
   const AiConfig({
     this.providerId = 'gemini',
     this.model = 'gemini-2.5-flash',
+    this.fallbacks = const [],
+    this.available = const [],
     this.baseUrl = '',
     this.bubbleVisible = true,
     this.allowData = true,
@@ -133,6 +141,8 @@ class AiConfig {
   AiConfig copyWith({
     String? providerId,
     String? model,
+    List<String>? fallbacks,
+    List<String>? available,
     String? baseUrl,
     bool? bubbleVisible,
     bool? allowData,
@@ -142,6 +152,8 @@ class AiConfig {
     return AiConfig(
       providerId: providerId ?? this.providerId,
       model: model ?? this.model,
+      fallbacks: fallbacks ?? this.fallbacks,
+      available: available ?? this.available,
       baseUrl: baseUrl ?? this.baseUrl,
       bubbleVisible: bubbleVisible ?? this.bubbleVisible,
       allowData: allowData ?? this.allowData,
