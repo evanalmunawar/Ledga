@@ -4,6 +4,8 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 
 ## [Belum dirilis]
 
+## [1.0.0] - 2026-12-22
+
 ### Diubah
 - Android: backup otomatis sistem (Google) dimatikan untuk data Ledga. Untuk memindahkan atau menyelamatkan data, pakai Backup atau Sinkron WiFi di aplikasi
 
