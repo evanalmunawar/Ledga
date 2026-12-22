@@ -29,7 +29,7 @@ void main() {
   });
 
   test('isi panjang dipotong di batas baris', () {
-    final long = List.generate(100, (i) => 'baris nomor \$i').join('\n');
+    final long = List.generate(100, (i) => 'baris nomor $i').join('\n');
     final t = buildAttachment(name: 'big', kind: 'text', raw: long, maxChars: 300);
     expect(t.truncated, isTrue);
     expect(t.text.length, lessThanOrEqualTo(300));
