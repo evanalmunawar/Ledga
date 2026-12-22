@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/l10n/l10n.dart';
 import '../../data/ai/ai_proposals.dart';
 import 'data_providers.dart';
+import 'finance_providers.dart';
 import 'repository_providers.dart';
 
 /// Daftar draf yang disiapkan asisten selama aplikasi berjalan, beserta cara

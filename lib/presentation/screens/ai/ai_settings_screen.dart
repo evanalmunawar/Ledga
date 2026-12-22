@@ -245,7 +245,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            _Label('API key'),
+            const _Label('API key'),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
