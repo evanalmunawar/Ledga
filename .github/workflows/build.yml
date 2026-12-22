@@ -45,7 +45,7 @@ jobs:
 
     steps:
       - name: Checkout kode
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -130,7 +130,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/ledga-release.jks"
 
       - name: Upload APK sebagai artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ledga-apk
           path: build/app/outputs/flutter-apk/*.apk
@@ -138,7 +138,7 @@ jobs:
 
       - name: Upload App Bundle sebagai artifact
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ledga-aab
           path: build/app/outputs/bundle/release/*.aab
@@ -151,7 +151,7 @@ jobs:
       # dibangun otomatis dari branch main (bukan rilis resmi bertanda versi).
       - name: Update rilis "latest" (build terbaru dari main)
         if: github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: "Build terbaru (otomatis dari main)"
@@ -183,7 +183,7 @@ jobs:
           - { platform: macos, os: macos-15-intel, file: ledga-macos.zip }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -239,7 +239,7 @@ jobs:
       - name: Kemas (macOS)
         if: matrix.platform == 'macos'
         run: ditto -c -k --keepParent build/macos/Build/Products/Release/*.app ${{ matrix.file }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ledga-${{ matrix.platform }}
           path: |
@@ -247,7 +247,7 @@ jobs:
             *.deb
       - name: Lampirkan ke rilis latest
         if: github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           prerelease: true

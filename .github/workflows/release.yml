@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Pastikan versi di pubspec.yaml sama dengan tag
         run: |
@@ -44,7 +44,7 @@ jobs:
         run: python3 scripts/catatan-rilis.py "$GITHUB_REF_NAME" > catatan.md
 
       - name: Buat draft release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           name: "Ledga ${{ github.ref_name }}"
@@ -66,7 +66,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Unduh semua hasil build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: artefak
 
@@ -77,7 +77,7 @@ jobs:
           ls -la rilis
 
       - name: Lampirkan file dan publikasikan release (hapus status draft)
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           draft: false
