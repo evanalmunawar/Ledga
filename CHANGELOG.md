@@ -4,6 +4,8 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 
 ## [Belum dirilis]
 
+## [0.3.0] - 2026-12-22
+
 ### Ditambahkan
 - Pemberitahuan pembaruan: saat aplikasi dibuka, Ledga memeriksa rilis terbaru di GitHub dan menampilkan pop-up berisi catatan perubahan. Di Android dan Linux (.deb) pembaruan diunduh dan dipasang langsung dari aplikasi. Bisa dimatikan atau diperiksa manual di Pengaturan > Pembaruan
 - Asisten AI (tahap 1): gelembung chat mengambang yang bisa digeser dan menempel ke tepi layar (menyelip setelah diam, muncul penuh saat diketuk, dan bergeser sendiri bila menutupi tombol Catat). Pengguna memakai API key sendiri dari penyedia pilihan (Gemini, OpenAI, Claude, DeepSeek, OpenRouter, atau alamat kompatibel OpenAI lain) di Pengaturan > Asisten AI. Key disimpan di penyimpanan aman OS, hanya bisa diganti atau dihapus (tidak bisa dilihat lagi), dan tidak ikut ekspor, backup, atau sinkron WiFi. Percakapan hanya di memori
