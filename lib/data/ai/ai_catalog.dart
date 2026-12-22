@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'ai_image.dart';
 import 'ai_models.dart';
 
 /// Kenali penyedia dari awalan key. Null bila tidak pasti (mis. "sk-" polos
@@ -15,31 +16,36 @@ String? detectAiProvider(String key) {
 }
 
 /// Ambil daftar model chat dari penyedia, sudah diurutkan dari yang disarankan.
-Future<List<String>> fetchAiModels(AiConfig config, String key) async {
+Future<({List<String> chat, String image})> fetchAiModels(AiConfig config, String key) async {
   final base = config.effectiveBaseUrl.replaceAll(RegExp(r'/+$'), '');
   final claude = config.preset.kind == AiApiKind.anthropic;
+  const none = (chat: <String>[], image: '');
   final uri = Uri.parse('$base/models${claude ? '?limit=100' : ''}');
   // Key hanya dikirim lewat https (kecuali server lokal pilihan pengguna).
-  if (uri.scheme != 'https' && !config.preset.customUrl) return const [];
+  if (uri.scheme != 'https' && !config.preset.customUrl) return none;
   final res = await http.get(uri, headers: {
     if (claude) 'x-api-key': key,
     if (claude) 'anthropic-version': '2023-06-01',
     if (!claude) 'Authorization': 'Bearer $key',
   }).timeout(const Duration(seconds: 20));
-  if (res.statusCode != 200) return const [];
+  if (res.statusCode != 200) return none;
   final data = jsonDecode(utf8.decode(res.bodyBytes));
   final list = data is Map ? data['data'] : null;
-  if (list is! List) return const [];
-  return rankAiModels([
+  if (list is! List) return none;
+  final ids = [
     for (final m in list.whereType<Map>())
       '${m['id']}'.replaceFirst('models/', ''),
-  ], config.providerId);
+  ];
+  return (
+    chat: rankAiModels(ids, config.providerId),
+    image: claude ? '' : pickAiImageModel(ids),
+  );
 }
 
 /// Buang model non-chat, lalu utamakan yang cepat/hemat, stabil, dan terbaru.
 List<String> rankAiModels(List<String> ids, String providerId) {
   final skip = RegExp(r'embed|tts|whisper|audio|realtime|moderation|transcri|'
-      r'image|dall-e|imagen|veo|sora|lyria|live|search|computer|robotics|'
+      r'image|banana|dall-e|imagen|veo|sora|lyria|live|search|computer|robotics|'
       r'guard|babbage|davinci|instruct|aqa|codex|research');
   const tiers = {
     'gemini': [r'flash(?!-lite)', 'flash-lite', 'pro'],

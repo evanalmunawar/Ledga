@@ -240,6 +240,14 @@ class _AiChatSheetState extends ConsumerState<AiChatSheet> {
                                     tools: m.tools,
                                   ),
                                   for (final id in m.proposals) AiProposalCard(proposalId: id),
+                                  for (final img in m.images)
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 10),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(16),
+                                        child: Image.memory(img),
+                                      ),
+                                    ),
                                 ],
                                 if (chat.sending) _Typing(status: chat.status),
                                 if (chat.error != null)

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../core/l10n/l10n.dart';
 
 /// Format permintaan yang dipakai sebuah penyedia AI.
@@ -108,6 +110,9 @@ class AiConfig {
 
   /// Daftar model hasil deteksi dari penyedia.
   final List<String> available;
+
+  /// Model pembuat gambar; kosong bila penyedia tidak punya.
+  final String imageModel;
   final String baseUrl;
   final bool bubbleVisible;
 
@@ -125,6 +130,7 @@ class AiConfig {
     this.model = 'gemini-2.5-flash',
     this.fallbacks = const [],
     this.available = const [],
+    this.imageModel = '',
     this.baseUrl = '',
     this.bubbleVisible = true,
     this.allowData = true,
@@ -143,6 +149,7 @@ class AiConfig {
     String? model,
     List<String>? fallbacks,
     List<String>? available,
+    String? imageModel,
     String? baseUrl,
     bool? bubbleVisible,
     bool? allowData,
@@ -154,6 +161,7 @@ class AiConfig {
       model: model ?? this.model,
       fallbacks: fallbacks ?? this.fallbacks,
       available: available ?? this.available,
+      imageModel: imageModel ?? this.imageModel,
       baseUrl: baseUrl ?? this.baseUrl,
       bubbleVisible: bubbleVisible ?? this.bubbleVisible,
       allowData: allowData ?? this.allowData,
@@ -182,6 +190,9 @@ class AiMessage {
   /// Pengganti ringkas [text] untuk giliran-giliran berikutnya.
   final String? stub;
 
+  /// Gambar yang dibuat di balasan ini (hanya di memori).
+  final List<Uint8List> images;
+
   const AiMessage(
     this.role,
     this.text, {
@@ -189,5 +200,6 @@ class AiMessage {
     this.proposals = const [],
     this.display,
     this.stub,
+    this.images = const [],
   });
 }

@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../data/ai/ai_catalog.dart';
+import '../../data/ai/ai_image.dart';
 import '../../data/ai/ai_key_store.dart';
 import '../../data/ai/ai_models.dart';
 import '../../data/ai/ai_service.dart';
@@ -43,14 +44,15 @@ class AiConfigNotifier extends StateNotifier<AiConfig> {
       final key = await AiKeyStore.read();
       if (key == null || key.isEmpty) return false;
       final models = await fetchAiModels(state, key);
-      if (models.isEmpty || !mounted) return false;
+      if (models.chat.isEmpty || !mounted) return false;
       final kept = [state.model, ...state.fallbacks]
-          .where(models.contains)
+          .where(models.chat.contains)
           .toList();
-      state = state.copyWith(available: models);
+      state = state.copyWith(available: models.chat, imageModel: models.image);
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_pAvailable, models);
-      await setChain(kept.isEmpty ? models.take(3).toList() : kept);
+      await prefs.setStringList(_pAvailable, models.chat);
+      await prefs.setString('ai_image_model', models.image);
+      await setChain(kept.isEmpty ? models.chat.take(3).toList() : kept);
       return true;
     } catch (_) {
       return false; // Offline atau penyedia tidak punya daftar model.
@@ -72,6 +74,7 @@ class AiConfigNotifier extends StateNotifier<AiConfig> {
       model: prefs.getString(_pModel) ?? preset.defaultModel,
       fallbacks: prefs.getStringList(_pFallbacks) ?? const [],
       available: prefs.getStringList(_pAvailable) ?? const [],
+      imageModel: prefs.getString('ai_image_model') ?? '',
       baseUrl: prefs.getString(_pBase) ?? '',
       bubbleVisible: prefs.getBool(_pBubble) ?? true,
       allowData: prefs.getBool(_pAllowData) ?? true,
@@ -89,6 +92,7 @@ class AiConfigNotifier extends StateNotifier<AiConfig> {
       baseUrl: '',
       fallbacks: const [],
       available: const [],
+      imageModel: '',
     );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_pProvider, preset.id);
@@ -96,6 +100,7 @@ class AiConfigNotifier extends StateNotifier<AiConfig> {
     await prefs.remove(_pBase);
     await prefs.remove(_pFallbacks);
     await prefs.remove(_pAvailable);
+    await prefs.remove('ai_image_model');
   }
 
   Future<void> setModel(String model) async {
@@ -261,14 +266,23 @@ class AiChatNotifier extends StateNotifier<AiChatState> {
       final store = _ref.read(aiProposalStoreProvider.notifier);
       final startSeq = store.seq;
       final used = <String>[];
+      final base = config.allowData ? _ref.read(aiToolboxProvider) : null;
+      final imageBox = config.imageModel.isEmpty
+          ? null
+          : AiImageToolbox(base, config, key);
       final reply = await AiService.complete(
         config: config,
         apiKey: key,
         history: history,
         system: AiService.systemPrompt(withData: config.allowData),
-        tools: config.allowData ? _ref.read(aiToolboxProvider) : null,
+        tools: imageBox ?? base,
         onTool: (name) {
           if (!mounted || gen != _generation) return;
+          if (name == 'generate_image') {
+            state = state.copyWith(
+                status: tr('Membuat gambar…', 'Creating image…'));
+            return;
+          }
           final label = aiToolLabel(name);
           if (!used.contains(label)) used.add(label);
           state = state.copyWith(
@@ -284,6 +298,7 @@ class AiChatNotifier extends StateNotifier<AiChatState> {
             AiRole.assistant,
             reply,
             tools: used,
+            images: imageBox?.images ?? const [],
             proposals: store.idsSince(startSeq),
           ),
         ],
